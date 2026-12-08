@@ -7,14 +7,22 @@
 
 Flutter 3.35.5 / Dart 3.9.2 기준. 게임 로직용 외부 패키지는 추가하지 않았다.
 
-박상혁 사용자 컴퓨터에서는 기존 경로를 그대로 두고, 새 작업 폴더에서 검토할 수 있다.
-아래 폴더/브랜치가 이미 있으면 덮어쓰지 말고 해당 작업 상태부터 확인한다.
+정리 후 Windows 리뉴얼 작업 폴더는 `C:\Users\parki\spingo_renewal`이다.
+출시본은 `C:\Users\parki\spingo_expansion`에 별도로 남아 있다. 리뉴얼 폴더가
+이미 있으므로 다시 clone하거나 worktree를 만들지 않는다.
+
+먼저 현재 브랜치와 로컬 변경을 확인한다. 정리 작업으로 삭제한 ZIP의 `D` 표시는
+의도된 변경이므로 복원하지 않는다. 로컬 코드 수정이 있다면 보존하고 병합한다.
 
 ```powershell
-git -C C:\Users\parki\spingo_expansion fetch origin
-git -C C:\Users\parki\spingo_expansion worktree add -b codex/spingo-circus-renewal C:\Users\parki\spingo_circus_renewal origin/codex/spingo-circus-renewal
-cd C:\Users\parki\spingo_circus_renewal
+cd C:\Users\parki\spingo_renewal
+git status --short --branch
+git fetch origin
+git merge --ff-only origin/codex/spingo-circus-renewal
 ```
+
+다른 브랜치이거나 fast-forward가 실패하면 강제 초기화하지 말고 원인을 확인한다.
+코드와 에셋을 함께 갱신한 뒤 앱을 완전히 재시작한다.
 
 이후 아래 명령으로 실행한다.
 
