@@ -1,0 +1,565 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'circus_model.dart';
+
+const circusInk = Color(0xFF774126);
+const circusCream = Color(0xFFFFF0CD);
+const circusCoral = Color(0xFFE86F52);
+
+class StageGeometry {
+  StageGeometry(this.size);
+  final Size size;
+  double get scale => size.height / 450;
+  double get baseY => size.height * .81;
+  double get radius => math.min(size.width * .073, size.height * .215);
+  double x(int id) => size.width * (.15 + .175 * id);
+  double topY(int id) => size.height * ([.405, .335, .40, .345, .405][id]);
+  double get hitWidth => math.min(size.width * .083, 61 * scale);
+  bool nearPole(Offset p, int id) =>
+      (p.dx - x(id)).abs() < hitWidth &&
+      p.dy >= topY(id) + 8 * scale &&
+      p.dy <= baseY + 18 * scale;
+  int? hitTest(Offset p) {
+    for (var id = 0; id < 5; id++) {
+      if (nearPole(p, id)) return id;
+    }
+    return null;
+  }
+}
+
+class CircusPainter extends CustomPainter {
+  CircusPainter(this.model, {this.monkeyImage});
+  final CircusModel model;
+  final ui.Image? monkeyImage;
+  static const dishColors = [
+    Color(0xFFF7B09B),
+    Color(0xFFF8D574),
+    Color(0xFFC7DA92),
+    Color(0xFFC8B0DC),
+    Color(0xFF9ED7D6),
+  ];
+  final Paint _stroke = Paint()
+    ..color = circusInk
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.2
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final g = StageGeometry(size);
+    _drawMonkey(canvas, g);
+    for (final dish in model.dishes) {
+      _drawPole(canvas, g, dish);
+    }
+    for (final dish in model.dishes) {
+      _drawDish(canvas, g, dish);
+    }
+  }
+
+  void _drawPole(Canvas c, StageGeometry g, CircusDish dish) {
+    final s = g.scale, x = g.x(dish.id), by = g.baseY;
+    final attacked =
+        model.target == dish.id &&
+        model.monkey != MonkeyPhase.backstage &&
+        model.monkey != MonkeyPhase.leaving;
+    final shake = model.attacking && attacked && model.holdProgress == 0
+        ? math.sin(model.animationTime * 43) * 8 * s
+        : math.sin(model.animationTime * 25) * dish.impulse * 5 * s;
+    c.drawOval(
+      Rect.fromCenter(
+        center: Offset(x + 6 * s, by + 9 * s),
+        width: 65 * s,
+        height: 13 * s,
+      ),
+      Paint()..color = circusInk.withValues(alpha: .16),
+    );
+    if (attacked) {
+      c.drawOval(
+        Rect.fromCenter(
+          center: Offset(x, by + 6 * s),
+          width: 83 * s,
+          height: 24 * s,
+        ),
+        Paint()
+          ..color = const Color(0xFFFFDC70).withValues(alpha: .6)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5 * s,
+      );
+    }
+    final base = RRect.fromRectAndRadius(
+      Rect.fromLTWH(x - 25 * s, by - 5 * s, 50 * s, 15 * s),
+      Radius.circular(5 * s),
+    );
+    c.drawRRect(base, Paint()..color = const Color(0xFFE9AC62));
+    c.drawRRect(base, _stroke..strokeWidth = 2 * s);
+    c.drawOval(
+      Rect.fromCenter(
+        center: Offset(x, by - 5 * s),
+        width: 50 * s,
+        height: 13 * s,
+      ),
+      Paint()..color = const Color(0xFFFFD58E),
+    );
+    c.drawOval(
+      Rect.fromCenter(
+        center: Offset(x, by - 5 * s),
+        width: 50 * s,
+        height: 13 * s,
+      ),
+      _stroke,
+    );
+    final pole = Path()
+      ..moveTo(x, by - 7 * s)
+      ..quadraticBezierTo(
+        x + shake * .6,
+        by - 90 * s,
+        x + shake,
+        g.topY(dish.id),
+      );
+    c.drawPath(
+      pole,
+      Paint()
+        ..color = circusInk
+        ..strokeWidth = 9 * s
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round,
+    );
+    c.drawPath(
+      pole,
+      Paint()
+        ..color = const Color(0xFFF4C16D)
+        ..strokeWidth = 5.5 * s
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round,
+    );
+    c.drawLine(
+      Offset(x + 1 * s, by - 34 * s),
+      Offset(x + 1 * s, g.topY(dish.id) + 8 * s),
+      Paint()
+        ..color = const Color(0xFFFFE4A3).withValues(alpha: .6)
+        ..strokeWidth = 1.3 * s,
+    );
+    for (var j = 0; j < 4; j++) {
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x - 4.5 * s, by - (18 + j * 6) * s, 9 * s, 4 * s),
+        Radius.circular(2 * s),
+      );
+      c.drawRRect(rect, Paint()..color = j.isEven ? circusCream : circusCoral);
+    }
+    // A restrained speed cue below each base: slow / safe / too fast.
+    final gauge = Rect.fromLTWH(x - 22 * s, by + 18 * s, 44 * s, 3.5 * s);
+    c.drawRRect(
+      RRect.fromRectAndRadius(gauge, Radius.circular(2 * s)),
+      Paint()..color = circusInk.withValues(alpha: .15),
+    );
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          gauge.left,
+          gauge.top,
+          gauge.width * dish.speedFraction,
+          gauge.height,
+        ),
+        Radius.circular(2 * s),
+      ),
+      Paint()
+        ..color = dish.hot
+            ? const Color(0xFFE76E48)
+            : dish.slow
+            ? const Color(0xFFDC9A45)
+            : const Color(0xFF81A878),
+    );
+    _text(
+      c,
+      switch (dish.kind) {
+        DishKind.plate => '접시',
+        DishKind.bowl => '사발',
+        DishKind.tray => '쟁반',
+      },
+      Offset(x, by + 30 * s),
+      9.5 * s,
+      circusInk.withValues(alpha: .8),
+    );
+    if (model.attacking && attacked) {
+      final center = Offset(x, by - 75 * s);
+      c.drawCircle(
+        center,
+        21 * s,
+        Paint()..color = circusCream.withValues(alpha: .94),
+      );
+      c.drawCircle(center, 21 * s, _stroke..strokeWidth = 2 * s);
+      c.drawArc(
+        Rect.fromCircle(center: center, radius: 25 * s),
+        -math.pi / 2,
+        2 * math.pi * model.holdProgress,
+        false,
+        Paint()
+          ..color = const Color(0xFF72A66C)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5 * s
+          ..strokeCap = StrokeCap.round,
+      );
+      _text(c, model.holdProgress > 0 ? '방어' : '꾹!', center, 13 * s, circusInk);
+    } else if (model.state == ShowState.playing &&
+        model.elapsed < 5 &&
+        dish.id == 2) {
+      final y = by - 65 * s;
+      final p = Paint()
+        ..color = circusCream
+        ..strokeWidth = 5 * s
+        ..strokeCap = StrokeCap.round;
+      c.drawLine(Offset(x - 23 * s, y), Offset(x + 23 * s, y), p);
+      p.color = circusCoral;
+      p.strokeWidth = 3 * s;
+      c.drawLine(Offset(x - 23 * s, y), Offset(x + 23 * s, y), p);
+      for (final direction in [-1, 1]) {
+        c.drawLine(
+          Offset(x + 23 * s * direction, y),
+          Offset(x + 15 * s * direction, y - 6 * s),
+          p,
+        );
+        c.drawLine(
+          Offset(x + 23 * s * direction, y),
+          Offset(x + 15 * s * direction, y + 6 * s),
+          p,
+        );
+      }
+    }
+  }
+
+  void _drawDish(Canvas c, StageGeometry g, CircusDish dish) {
+    final s = g.scale, r = g.radius;
+    var x = g.x(dish.id), y = g.topY(dish.id);
+    var tilt = dish.tilt;
+    if (model.failedDish == dish.id) {
+      final t = model.recoveryTime;
+      if (dish.flying) {
+        x += 100 * s * t;
+        y -= 300 * s * t;
+        tilt += t * 7;
+      }
+      if (dish.falling) {
+        y += 420 * s * t * t;
+        tilt += t * 2;
+      }
+    }
+    if (model.attacking && model.target == dish.id && model.holdProgress == 0) {
+      x += math.sin(model.animationTime * 43) * 8 * s;
+    }
+    c.save();
+    c.translate(x, y);
+    c.rotate(tilt);
+    if (dish.morphTime > 0) {
+      final pulse = 1 + math.sin((1.2 - dish.morphTime) * math.pi / 1.2) * .09;
+      c.scale(pulse);
+    }
+    final color = Color.lerp(
+      dishColors[dish.id],
+      const Color(0xFFFF7956),
+      dish.hot ? .45 : 0,
+    )!;
+    final dark = Color.lerp(color, circusInk, .22)!;
+    final light = Color.lerp(color, Colors.white, .32)!;
+    _stroke.strokeWidth = 2.5 * s;
+    final depth = dish.kind == DishKind.bowl ? r * .65 : r * .34;
+    if (dish.kind == DishKind.tray) {
+      _tray(c, dish, r, s, color, dark, light);
+    } else {
+      final rr = dish.kind == DishKind.bowl ? r * .86 : r;
+      final body = Path()
+        ..moveTo(-rr, -depth)
+        ..cubicTo(-rr * .78, 4 * s, rr * .78, 4 * s, rr, -depth)
+        ..close();
+      c.drawPath(body, Paint()..color = dark);
+      c.drawPath(body, _stroke);
+      final top = Rect.fromCenter(
+        center: Offset(0, -depth),
+        width: rr * 2,
+        height: rr * .47,
+      );
+      c.drawOval(top, Paint()..color = light);
+      c.drawOval(top, _stroke);
+      c.drawOval(top.deflate(6 * s), Paint()..color = color);
+      c.drawOval(
+        top.deflate(5 * s),
+        Paint()
+          ..color = circusCream
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5 * s,
+      );
+      for (var i = 0; i < 10; i++) {
+        final a = dish.angle + i * math.pi / 5;
+        c.drawOval(
+          Rect.fromCenter(
+            center: Offset(
+              math.cos(a) * rr * .83,
+              -depth + math.sin(a) * rr * .16,
+            ),
+            width: 4 * s,
+            height: 2.5 * s,
+          ),
+          Paint()..color = circusCream,
+        );
+      }
+    }
+    _face(c, Offset(0, -depth), r, s, dish);
+    if (dish.slow || dish.hot) {
+      _text(
+        c,
+        dish.hot ? '!!' : '!',
+        Offset(r * .8, -depth - r * .42),
+        21 * s,
+        dish.hot ? const Color(0xFFD94F37) : const Color(0xFFCF8B25),
+      );
+    }
+    // Rotating rim marks above provide speed; arcs give a gentle comic flourish.
+    final motion = Paint()
+      ..color = circusInk.withValues(alpha: .5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5 * s
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 2; i++) {
+      c.drawArc(
+        Rect.fromCenter(
+          center: Offset(0, -depth),
+          width: r * (2.12 + i * .13),
+          height: r * (.65 + i * .13),
+        ),
+        dish.angle * .12 + i * math.pi,
+        .45 + dish.speedFraction * .3,
+        false,
+        motion,
+      );
+    }
+    if (dish.morphTime > 0) {
+      for (var i = 0; i < 5; i++) {
+        final a = i * math.pi * .4 + model.animationTime;
+        _star(
+          c,
+          Offset(math.cos(a) * r * 1.05, -depth + math.sin(a) * r * .7),
+          4.5 * s,
+          const Color(0xFFFFE599),
+        );
+      }
+    }
+    c.restore();
+  }
+
+  void _tray(
+    Canvas c,
+    CircusDish dish,
+    double r,
+    double s,
+    Color color,
+    Color dark,
+    Color light,
+  ) {
+    Offset project(double x, double z, [double dy = 0]) => Offset(
+      x * math.cos(dish.angle) - z * math.sin(dish.angle),
+      (x * math.sin(dish.angle) + z * math.cos(dish.angle)) * .27 -
+          r * .34 +
+          dy,
+    );
+    final corners = [
+      project(-r * .90, -r * .56),
+      project(r * .90, -r * .56),
+      project(r * .90, r * .56),
+      project(-r * .90, r * .56),
+    ];
+    final body = Path()
+      ..addPolygon(corners.map((p) => p + Offset(0, 8 * s)).toList(), true);
+    c.drawPath(body, Paint()..color = dark);
+    c.drawPath(body, _stroke);
+    final top = Path()..addPolygon(corners, true);
+    c.drawPath(top, Paint()..color = light);
+    c.drawPath(top, _stroke);
+    final inset = Path()
+      ..addPolygon([
+        project(-r * .76, -r * .43),
+        project(r * .76, -r * .43),
+        project(r * .76, r * .43),
+        project(-r * .76, r * .43),
+      ], true);
+    c.drawPath(inset, Paint()..color = color);
+    c.drawPath(
+      inset,
+      Paint()
+        ..color = circusCream
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2 * s,
+    );
+    for (final sign in [-1, 1]) {
+      final a = project(sign * r * .91, -r * .22);
+      final b = project(sign * r * 1.06, -r * .22);
+      final d = project(sign * r * 1.06, r * .22);
+      final e = project(sign * r * .91, r * .22);
+      c.drawPath(
+        Path()
+          ..moveTo(a.dx, a.dy)
+          ..lineTo(b.dx, b.dy)
+          ..lineTo(d.dx, d.dy)
+          ..lineTo(e.dx, e.dy),
+        _stroke,
+      );
+    }
+  }
+
+  void _face(Canvas c, Offset center, double r, double s, CircusDish dish) {
+    c.save();
+    c.translate(center.dx, center.dy);
+    final eye = Paint()
+      ..color = circusInk
+      ..strokeWidth = 2.2 * s
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (final sign in [-1, 1]) {
+      final x = sign * r * .22;
+      c.drawOval(
+        Rect.fromCenter(
+          center: Offset(sign * r * .35, 5 * s),
+          width: 10 * s,
+          height: 5 * s,
+        ),
+        Paint()..color = const Color(0xFFEB927C).withValues(alpha: .75),
+      );
+      if (dish.slow) {
+        c.drawOval(
+          Rect.fromCenter(center: Offset(x, 0), width: 3.2 * s, height: 5 * s),
+          Paint()..color = circusInk,
+        );
+        c.drawLine(
+          Offset(x - sign * 4 * s, -6 * s),
+          Offset(x + sign * 3 * s, -9 * s),
+          eye,
+        );
+      } else if (dish.hot) {
+        c.drawLine(Offset(x - 3 * s, -3 * s), Offset(x + 3 * s, 3 * s), eye);
+        c.drawLine(Offset(x - 3 * s, 3 * s), Offset(x + 3 * s, -3 * s), eye);
+      } else {
+        c.drawArc(
+          Rect.fromCenter(
+            center: Offset(x, 2 * s),
+            width: 7 * s,
+            height: 8 * s,
+          ),
+          math.pi,
+          math.pi,
+          false,
+          eye,
+        );
+      }
+    }
+    if (dish.hot) {
+      c.drawOval(
+        Rect.fromCenter(center: Offset(0, 6 * s), width: 6 * s, height: 7 * s),
+        Paint()..color = circusInk,
+      );
+    } else {
+      final mouth = Path()
+        ..moveTo(-5 * s, 4 * s)
+        ..quadraticBezierTo(0, dish.slow ? -1 * s : 14 * s, 5 * s, 4 * s);
+      c.drawPath(mouth, eye);
+    }
+    c.restore();
+  }
+
+  void _drawMonkey(Canvas c, StageGeometry g) {
+    final img = monkeyImage;
+    if (img == null) return;
+    final s = g.scale;
+    final home = Offset(g.size.width * .065, g.size.height * .66);
+    final destination = Offset(
+      model.target >= 0 ? g.x(model.target) - 25 * s : home.dx,
+      g.baseY - 8 * s,
+    );
+    var progress = 0.0;
+    switch (model.monkey) {
+      case MonkeyPhase.entering:
+        progress = (model.monkeyTime / 1.2).clamp(0, 1);
+      case MonkeyPhase.shaking:
+        progress = 1;
+      case MonkeyPhase.leaving:
+        progress = 1 - (model.monkeyTime / 1.2).clamp(0, 1);
+      default:
+        break;
+    }
+    final t = Curves.easeInOut.transform(progress);
+    var pos = Offset.lerp(home, destination, t)!;
+    final height = (64 + 57 * t) * s;
+    if (model.monkey == MonkeyPhase.entering ||
+        model.monkey == MonkeyPhase.leaving) {
+      pos -= Offset(0, math.sin(model.monkeyTime * 19).abs() * 10 * s);
+    }
+    if (model.attacking && model.holdProgress == 0) {
+      pos += Offset(math.sin(model.animationTime * 43) * 5 * s, 0);
+    }
+    c.save();
+    c.translate(pos.dx, pos.dy);
+    if (model.attacking) c.rotate(math.sin(model.animationTime * 30) * .06);
+    final rect = Rect.fromLTWH(
+      -height * .47,
+      -height,
+      height * img.width / img.height,
+      height,
+    );
+    c.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      rect,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    if (model.monkey == MonkeyPhase.warning) {
+      _text(
+        c,
+        '!',
+        Offset(12 * s, -height - 12 * s),
+        25 * s,
+        const Color(0xFFFFDC70),
+      );
+    }
+    c.restore();
+  }
+
+  void _star(Canvas c, Offset center, double radius, Color color) {
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final r = i.isEven ? radius : radius * .45;
+      final p = center + Offset(math.cos(a) * r, math.sin(a) * r);
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+    path.close();
+    c.drawPath(path, Paint()..color = color);
+  }
+
+  void _text(
+    Canvas c,
+    String text,
+    Offset center,
+    double fontSize,
+    Color color,
+  ) {
+    final p = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontFamily: 'NotoSansKR',
+          fontSize: fontSize,
+          color: color,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    p.paint(c, center - Offset(p.width / 2, p.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(CircusPainter oldDelegate) => true;
+}

@@ -1,0 +1,633 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import '../sound_manager.dart';
+import 'circus_model.dart';
+import 'circus_painter.dart';
+
+class CircusApp extends StatelessWidget {
+  const CircusApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'SpinGo · 꼬마 서커스',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      fontFamily: 'NotoSansKR',
+      colorScheme: ColorScheme.fromSeed(seedColor: circusCoral),
+      scaffoldBackgroundColor: const Color(0xFFB85C49),
+      useMaterial3: true,
+    ),
+    home: const CircusGamePage(),
+  );
+}
+
+class CircusGamePage extends StatefulWidget {
+  const CircusGamePage({super.key, this.model, this.enableAudio = true});
+  final CircusModel? model;
+  final bool enableAudio;
+  @override
+  State<CircusGamePage> createState() => _CircusGamePageState();
+}
+
+class _CircusGamePageState extends State<CircusGamePage>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final CircusModel game = widget.model ?? CircusModel();
+  late final Ticker _ticker;
+  Duration? _lastTick;
+  ui.Image? _monkeyImage;
+  final Map<int, int> _pointerDishes = {};
+  bool _muted = false, _disposed = false;
+  Future<void> _audioQueue = Future.value();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _muted = SoundManager.isMuted;
+    unawaited(_loadMonkey());
+    _ticker = createTicker(_tick)..start();
+  }
+
+  Future<void> _loadMonkey() async {
+    final data = await rootBundle.load('assets/renewal/monkey.png');
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final frame = await codec.getNextFrame();
+    codec.dispose();
+    if (!mounted) {
+      frame.image.dispose();
+      return;
+    }
+    setState(() {
+      _monkeyImage = frame.image;
+    });
+  }
+
+  void _tick(Duration time) {
+    final dt = _lastTick == null
+        ? 0.0
+        : (time - _lastTick!).inMicroseconds / 1000000;
+    _lastTick = time;
+    game.advance(dt);
+    for (final event in game.events) {
+      _onEvent(event);
+    }
+    game.events.clear();
+    if (mounted && game.state != ShowState.paused) setState(() {});
+  }
+
+  void _onEvent(ShowEvent event) {
+    if (!widget.enableAudio) return;
+    switch (event) {
+      case ShowEvent.started:
+        _syncMusic();
+      case ShowEvent.fell:
+        unawaited(SoundManager.playSfxSafe('crash.wav', volume: .5));
+        unawaited(SoundManager.stopMonkeySfx(restartBgm: false));
+      case ShowEvent.flew:
+        unawaited(SoundManager.playSfxSafe('fly.wav', volume: .5));
+        unawaited(SoundManager.stopMonkeySfx(restartBgm: false));
+      case ShowEvent.monkeyAttack:
+        unawaited(SoundManager.playMonkeySfx());
+      case ShowEvent.defended:
+        unawaited(SoundManager.stopMonkeySfx(restartBgm: false));
+      case ShowEvent.gameOver:
+        _syncMusic();
+      default:
+        break;
+    }
+  }
+
+  void _syncMusic() {
+    if (!widget.enableAudio) return;
+    _audioQueue = _audioQueue
+        .then((_) async {
+          if (_disposed ||
+              (game.state != ShowState.playing &&
+                  game.state != ShowState.recovering)) {
+            await SoundManager.stopBgm();
+            await SoundManager.stopAllSfx();
+          } else {
+            await SoundManager.requestMainLoop();
+          }
+        })
+        .catchError((Object error) {
+          debugPrint('SpinGo audio: $error');
+        });
+  }
+
+  void _clearPointers() {
+    _pointerDishes.clear();
+    game.cancelTouches();
+  }
+
+  void _pause() {
+    setState(() {
+      game.pause();
+      _clearPointers();
+    });
+    _syncMusic();
+  }
+
+  void _resume() {
+    setState(game.resume);
+    _syncMusic();
+  }
+
+  void _start() {
+    setState(game.start);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _pause();
+  }
+
+  Future<void> _restart() async {
+    if (game.state == ShowState.ready) return;
+    final wasRunning =
+        game.state == ShowState.playing || game.state == ShowState.recovering;
+    _pause();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: circusCream,
+        title: const Text('공연을 처음부터 할까요?'),
+        content: const Text('현재 점수와 진행 시간은 초기화돼요.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('계속하기'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('다시 시작'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (confirmed == true) {
+      setState(() {
+        _clearPointers();
+        game.reset();
+        game.start();
+      });
+    } else if (wasRunning) {
+      setState(game.resume);
+    }
+    _syncMusic();
+  }
+
+  Future<void> _toggleSound() async {
+    if (!widget.enableAudio) {
+      setState(() {
+        _muted = !_muted;
+      });
+      return;
+    }
+    await SoundManager.toggleMute();
+    if (SoundManager.isMuted) await SoundManager.stopAllSfx();
+    if (mounted) {
+      setState(() {
+        _muted = SoundManager.isMuted;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _ticker.dispose();
+    _clearPointers();
+    WidgetsBinding.instance.removeObserver(this);
+    _monkeyImage?.dispose();
+    _syncMusic();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.space) {
+          if (game.state == ShowState.ready) {
+            _start();
+          } else if (game.state == ShowState.paused) {
+            _resume();
+          } else {
+            _pause();
+          }
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: LayoutBuilder(
+        builder: (context, outer) {
+          if (outer.maxWidth < outer.maxHeight) {
+            if (game.state == ShowState.playing ||
+                game.state == ShowState.recovering) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _pause();
+              });
+            }
+            return _portrait();
+          }
+          return SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final size = Size(constraints.maxWidth, constraints.maxHeight);
+                final g = StageGeometry(size), s = g.scale;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const RepaintBoundary(
+                      child: Image(
+                        image: AssetImage('assets/renewal/circus_stage.png'),
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.medium,
+                      ),
+                    ),
+                    Listener(
+                      key: const Key('stage'),
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (event) {
+                        final id = g.hitTest(event.localPosition);
+                        if (id != null) {
+                          _pointerDishes[event.pointer] = id;
+                          game.pointerDown(event.pointer, id);
+                        }
+                      },
+                      onPointerMove: (event) {
+                        final id = _pointerDishes[event.pointer];
+                        if (id != null) {
+                          game.pointerMove(
+                            event.pointer,
+                            event.delta.distance / s,
+                            inHoldRegion: g.nearPole(event.localPosition, id),
+                          );
+                        }
+                      },
+                      onPointerUp: (event) {
+                        _pointerDishes.remove(event.pointer);
+                        game.pointerUp(event.pointer);
+                      },
+                      onPointerCancel: (event) {
+                        _pointerDishes.remove(event.pointer);
+                        game.pointerUp(event.pointer);
+                      },
+                      child: CustomPaint(
+                        painter: CircusPainter(game, monkeyImage: _monkeyImage),
+                      ),
+                    ),
+                    Positioned(
+                      top: 9 * s,
+                      left: 18 * s,
+                      right: 18 * s,
+                      child: _hud(s),
+                    ),
+                    Positioned(
+                      left: 12 * s,
+                      right: 12 * s,
+                      bottom: 7 * s,
+                      child: Row(
+                        children: [
+                          _roundButton(
+                            _muted
+                                ? Icons.volume_off_rounded
+                                : Icons.volume_up_rounded,
+                            _toggleSound,
+                            _muted ? '소리 켜기' : '소리 끄기',
+                            s,
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: _pill(
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12 * s,
+                                    vertical: 4 * s,
+                                  ),
+                                  child: Text(
+                                    _hint(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: circusInk,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13.5 * s,
+                                    ),
+                                  ),
+                                ),
+                                s,
+                              ),
+                            ),
+                          ),
+                          _roundButton(
+                            Icons.replay_rounded,
+                            _restart,
+                            '다시 시작',
+                            s,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (game.state == ShowState.ready ||
+                        game.state == ShowState.paused ||
+                        game.state == ShowState.gameOver)
+                      _overlay(s),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  );
+
+  String _hint() {
+    if (game.state == ShowState.recovering) return game.notice;
+    if (game.attacking) return '${game.target + 1}번 막대를 꾹 눌러 원숭이를 막아요!';
+    if (game.monkey == MonkeyPhase.warning ||
+        game.monkey == MonkeyPhase.entering) {
+      return '원숭이가 신났어요! ${game.target + 1}번 막대를 지켜주세요';
+    }
+    if (game.noticeTime > 0) return game.notice;
+    return '막대를 흔들어 접시를 돌려라!';
+  }
+
+  Widget _hud(double s) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _pill(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 15 * s, vertical: 4 * s),
+          child: Text(
+            'SpinGo',
+            style: TextStyle(
+              fontSize: 28 * s,
+              fontWeight: FontWeight.w900,
+              fontStyle: FontStyle.italic,
+              color: circusCoral,
+              height: 1.25,
+            ),
+          ),
+        ),
+        s,
+      ),
+      const Spacer(),
+      _pill(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20 * s, vertical: 3 * s),
+          child: Column(
+            children: [
+              Text(
+                '${(game.elapsed ~/ 60).toString().padLeft(2, '0')}:${(game.elapsed.toInt() % 60).toString().padLeft(2, '0')}',
+                style: TextStyle(
+                  fontSize: 24 * s,
+                  fontWeight: FontWeight.w900,
+                  color: circusInk,
+                  height: 1.15,
+                ),
+              ),
+              Text(
+                'ACT ${game.act.toString().padLeft(2, '0')}',
+                style: TextStyle(
+                  fontSize: 8 * s,
+                  fontWeight: FontWeight.w800,
+                  color: circusInk,
+                  letterSpacing: 2 * s,
+                ),
+              ),
+            ],
+          ),
+        ),
+        s,
+        color: const Color(0xFFFFDC89),
+      ),
+      const Spacer(),
+      _pill(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 13 * s, vertical: 6 * s),
+          child: Row(
+            children: [
+              Text(
+                '${game.score}',
+                key: const Key('score'),
+                style: TextStyle(
+                  fontSize: 23 * s,
+                  color: circusInk,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              SizedBox(width: 12 * s),
+              ...List.generate(
+                3,
+                (i) => Icon(
+                  i < game.lives
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  size: 21 * s,
+                  color: i < game.lives
+                      ? circusCoral
+                      : circusInk.withValues(alpha: .35),
+                ),
+              ),
+            ],
+          ),
+        ),
+        s,
+      ),
+      SizedBox(width: 7 * s),
+      _roundButton(
+        Icons.pause_rounded,
+        _pause,
+        '일시정지',
+        s,
+        key: const Key('pause'),
+      ),
+    ],
+  );
+
+  Widget _pill(Widget child, double s, {Color color = circusCream}) =>
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(22 * s),
+          border: Border.all(color: circusInk, width: 2 * s),
+          boxShadow: [
+            BoxShadow(
+              color: circusInk.withValues(alpha: .16),
+              offset: Offset(0, 3 * s),
+            ),
+          ],
+        ),
+        child: child,
+      );
+
+  Widget _roundButton(
+    IconData icon,
+    VoidCallback action,
+    String label,
+    double s, {
+    Key? key,
+  }) => SizedBox(
+    width: 46 * s < 44 ? 44 : 46 * s,
+    height: 46 * s < 44 ? 44 : 46 * s,
+    child: IconButton(
+      key: key,
+      onPressed: action,
+      tooltip: label,
+      style: IconButton.styleFrom(
+        backgroundColor: circusCream,
+        foregroundColor: circusInk,
+        side: BorderSide(color: circusInk, width: 2 * s),
+        padding: EdgeInsets.zero,
+      ),
+      icon: Icon(icon, size: 25 * s),
+    ),
+  );
+
+  Widget _overlay(double s) {
+    final ready = game.state == ShowState.ready,
+        over = game.state == ShowState.gameOver;
+    return Positioned.fill(
+      child: ColoredBox(
+        color: const Color(0xFF66372D).withValues(alpha: .22),
+        child: Center(
+          child: Container(
+            width: 325 * s,
+            padding: EdgeInsets.symmetric(horizontal: 23 * s, vertical: 17 * s),
+            decoration: BoxDecoration(
+              color: circusCream,
+              borderRadius: BorderRadius.circular(24 * s),
+              border: Border.all(color: circusInk, width: 3 * s),
+              boxShadow: [
+                BoxShadow(
+                  color: circusInk.withValues(alpha: .25),
+                  offset: Offset(0, 7 * s),
+                  blurRadius: 10 * s,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  ready
+                      ? '오늘의 주인공은 나!'
+                      : over
+                      ? '멋진 공연이었어요!'
+                      : '잠깐, 쉬어가요',
+                  style: TextStyle(
+                    fontSize: 22 * s,
+                    color: circusInk,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                SizedBox(height: 10 * s),
+                Text(
+                  ready
+                      ? '다섯 접시를 끝까지 빙글빙글'
+                      : over
+                      ? '${game.score}점 · ${game.elapsed.toInt()}초 공연'
+                      : '접시도 원숭이도 기다리고 있어요.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5 * s, color: circusInk),
+                ),
+                if (ready) ...[
+                  SizedBox(height: 11 * s),
+                  Text(
+                    '막대를 흔들어 접시를 돌려라!\n너무 빨라도, 너무 느려도 안 돼요.\n원숭이가 난입하면 그 막대를 꾹!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5 * s,
+                      height: 1.7,
+                      color: circusInk,
+                    ),
+                  ),
+                ],
+                SizedBox(height: 15 * s),
+                SizedBox(
+                  width: double.infinity,
+                  height: 42 * s < 44 ? 44 : 42 * s,
+                  child: FilledButton(
+                    key: const Key('primary-action'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: circusCoral,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14 * s),
+                        side: BorderSide(color: circusInk, width: 1.5 * s),
+                      ),
+                    ),
+                    onPressed: ready
+                        ? _start
+                        : over
+                        ? () {
+                            setState(() {
+                              game.reset();
+                              game.start();
+                            });
+                          }
+                        : _resume,
+                    child: Text(
+                      ready
+                          ? '공연 시작'
+                          : over
+                          ? '다시 도전'
+                          : '계속하기',
+                      style: TextStyle(
+                        fontSize: 15 * s,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _portrait() => ColoredBox(
+    color: circusCream,
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.screen_rotation_rounded,
+              size: 58,
+              color: circusCoral,
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              '가로로 돌리면 공연이 시작돼요',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: circusInk,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              '다섯 접시가 나란히 설 넓은 무대가 필요해요.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: circusInk, fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
