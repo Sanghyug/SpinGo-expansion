@@ -98,6 +98,10 @@ class CircusModel {
   double noticeTime = 0;
 
   static const holdSeconds = .7;
+  // Presentation only: let the 3.622 s fly -> crash clip finish before
+  // respawning or entering the result screen.
+  static const flyFailureSeconds = 3.8;
+  static const fallFailureSeconds = 1.4;
   static const transformAt = [30.0, 55.0, 80.0, 105.0, 130.0];
   static const transformSlots = [2, 4, 0, 3, 1];
   static const transformKinds = [
@@ -112,6 +116,9 @@ class CircusModel {
   double get frictionMultiplier => 1 + ((elapsed - 150) / 600).clamp(0, .25);
   bool get attacking => monkey == MonkeyPhase.shaking;
   bool get hasContact => _contacts.isNotEmpty;
+  double get failureSeconds => failedDish != null && dishes[failedDish!].flying
+      ? flyFailureSeconds
+      : fallFailureSeconds;
 
   void start() {
     if (state != ShowState.ready) return;
@@ -210,7 +217,7 @@ class CircusModel {
     if (state == ShowState.ready || state == ShowState.gameOver) return;
     if (state == ShowState.recovering) {
       recoveryTime += dt;
-      if (recoveryTime >= 1.4) {
+      if (recoveryTime >= failureSeconds) {
         if (lives == 0) {
           state = ShowState.gameOver;
           events.add(ShowEvent.gameOver);

@@ -81,12 +81,16 @@ class _CircusGamePageState extends State<CircusGamePage>
     if (!widget.enableAudio) return;
     switch (event) {
       case ShowEvent.started:
-        _syncMusic();
+        _syncMusic(stopEffects: true);
       case ShowEvent.fell:
         unawaited(SoundManager.playSfxSafe('crash.wav', volume: .5));
         unawaited(SoundManager.stopMonkeySfx(restartBgm: false));
       case ShowEvent.flew:
-        unawaited(SoundManager.playSfxSafe('fly.wav', volume: .5));
+        // One clip guarantees fly -> crash order and cancels as a unit on
+        // pause, mute or restart, without a delayed callback leaking sounds.
+        unawaited(
+          SoundManager.playSfxSafe('renewal_fly_crash.wav', volume: .5),
+        );
         unawaited(SoundManager.stopMonkeySfx(restartBgm: false));
       case ShowEvent.monkeyAttack:
         unawaited(SoundManager.playMonkeySfx());
@@ -99,15 +103,22 @@ class _CircusGamePageState extends State<CircusGamePage>
     }
   }
 
-  void _syncMusic() {
+  void _syncMusic({bool stopEffects = false}) {
     if (!widget.enableAudio) return;
     _audioQueue = _audioQueue
         .then((_) async {
+          if (stopEffects) await SoundManager.stopAllSfx();
           if (_disposed ||
               (game.state != ShowState.playing &&
                   game.state != ShowState.recovering)) {
             await SoundManager.stopBgm();
-            await SoundManager.stopAllSfx();
+            if (!_disposed && game.state == ShowState.gameOver) {
+              // Loading can delay playback slightly. Let the final crash tail
+              // finish even if the result card is already visible.
+              await SoundManager.stopMonkeySfx(restartBgm: false);
+            } else {
+              await SoundManager.stopAllSfx();
+            }
           } else {
             await SoundManager.requestMainLoop();
           }
@@ -127,7 +138,7 @@ class _CircusGamePageState extends State<CircusGamePage>
       game.pause();
       _clearPointers();
     });
-    _syncMusic();
+    _syncMusic(stopEffects: true);
   }
 
   void _resume() {

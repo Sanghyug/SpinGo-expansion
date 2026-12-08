@@ -70,6 +70,29 @@ void main() {
     expect(g.lives, 3);
   });
 
+  for (final initialLives in [3, 1]) {
+    test('fly failure waits for crash sound with $initialLives lives', () {
+      final g = CircusModel()
+        ..start()
+        ..lives = initialLives;
+      g.dishes[0].omega = 35;
+      runFor(g, 1.05);
+      expect(g.state, ShowState.recovering);
+      final elapsed = g.elapsed;
+      expect(g.lives, initialLives - 1);
+      runFor(g, 3.7);
+      expect(g.state, ShowState.recovering);
+      expect(g.elapsed, elapsed);
+      expect(g.events.where((e) => e == ShowEvent.flew).length, 1);
+      expect(g.events, isNot(contains(ShowEvent.gameOver)));
+      runFor(g, .2);
+      expect(
+        g.state,
+        initialLives == 1 ? ShowState.gameOver : ShowState.playing,
+      );
+    });
+  }
+
   test('swipe distance rather than event count determines boost', () {
     final a = CircusModel()
       ..start()
