@@ -23,12 +23,48 @@ class StageGeometry {
     );
   }
 
+  Offset polePoint(int id, double t, double bend) {
+    final u = t.clamp(0.0, 1.0);
+    final envelope = 16 * u * u * (1 - u) * (1 - u);
+    return Offset(
+      x(id) + bend * envelope,
+      (baseY - 7 * scale) * (1 - u) + topY(id) * u,
+    );
+  }
+
+  Path polePath(int id, double bend) {
+    final p = Path();
+    for (var i = 0; i <= 32; i++) {
+      final point = polePoint(id, i / 32, bend);
+      if (i == 0) {
+        p.moveTo(point.dx, point.dy);
+      } else {
+        p.lineTo(point.dx, point.dy);
+      }
+    }
+    return p;
+  }
+
   bool nearPole(Offset p, int id) => grip(id).contains(p);
   int? hitTest(Offset p) {
     for (var id = 0; id < 5; id++) {
       if (nearPole(p, id)) return id;
     }
     return null;
+  }
+}
+
+class BowlStripe {
+  const BowlStripe(this.x, this.front, this.accent);
+  final double x, front;
+  final bool accent;
+  static Iterable<BowlStripe> project(double angle) sync* {
+    const offsets = [0.0, 1.05, 2.4, 3.7, 5.2];
+    for (var i = 0; i < offsets.length; i++) {
+      final phase = angle + offsets[i];
+      final front = math.cos(phase);
+      if (front > 0) yield BowlStripe(math.sin(phase), front, i == 0);
+    }
   }
 }
 
@@ -65,9 +101,13 @@ class CircusPainter extends CustomPainter {
       for (final event in model.inputTrace) {
         final pointer = event['pointer'];
         if (pointer is! int) continue;
-        if (event['event'] == 'up' || event['event'] == 'cancel') {
+        if ((event['event'] == 'raw' &&
+                (event['phase'] == 'up' || event['phase'] == 'cancel')) ||
+            event['event'] == 'cancel') {
           paths.remove(pointer);
-        } else if (event['x'] is double && event['y'] is double) {
+        } else if (event['event'] == 'raw' &&
+            event['x'] is double &&
+            event['y'] is double) {
           final point = Offset(event['x'] as double, event['y'] as double);
           final previous = paths[pointer];
           if (previous != null) {
@@ -83,13 +123,42 @@ class CircusPainter extends CustomPainter {
           paths[pointer] = point;
         }
       }
+      for (var id = 0; id < 5; id++) {
+        canvas.drawRect(
+          g.grip(id),
+          Paint()
+            ..color = Colors.cyanAccent
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1,
+        );
+      }
+      for (final input in model.activeInputs) {
+        final center = Offset(
+          input['startX'] as double,
+          input['startY'] as double,
+        );
+        canvas.drawCircle(
+          center,
+          CircusModel.holdSlop,
+          Paint()
+            ..color = Colors.yellowAccent
+            ..style = PaintingStyle.stroke,
+        );
+        _text(
+          canvas,
+          '${input['pointer']} ${input['gesture']}',
+          center + const Offset(0, -22),
+          11,
+          Colors.yellowAccent,
+        );
+      }
     }
   }
 
   double _poleShake(StageGeometry g, CircusDish dish) =>
       model.attacking && model.target == dish.id && model.holdProgress == 0
-      ? math.sin(model.animationTime * 43) * 8 * g.scale
-      : dish.rodOffset * g.scale;
+      ? math.sin(model.animationTime * 43) * 6
+      : dish.rodOffset;
 
   void _drawPole(Canvas c, StageGeometry g, CircusDish dish) {
     final s = g.scale, x = g.x(dish.id), by = g.baseY;
@@ -175,14 +244,7 @@ class CircusPainter extends CustomPainter {
       ),
       _stroke,
     );
-    final pole = Path()
-      ..moveTo(x, by - 7 * s)
-      ..quadraticBezierTo(
-        x + shake * .6,
-        by - 90 * s,
-        x + shake,
-        g.topY(dish.id),
-      );
+    final pole = g.polePath(dish.id, shake);
     c.drawPath(
       pole,
       Paint()
@@ -199,12 +261,12 @@ class CircusPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round,
     );
-    c.drawLine(
-      Offset(x + 1 * s, by - 34 * s),
-      Offset(x + shake + 1 * s, g.topY(dish.id) + 8 * s),
+    c.drawPath(
+      pole.shift(Offset(1 * s, 0)),
       Paint()
         ..color = const Color(0xFFFFE4A3).withValues(alpha: .6)
-        ..strokeWidth = 1.3 * s,
+        ..strokeWidth = 1.3 * s
+        ..style = PaintingStyle.stroke,
     );
     for (var j = 0; j < 4; j++) {
       final rect = RRect.fromRectAndRadius(
@@ -296,7 +358,7 @@ class CircusPainter extends CustomPainter {
 
   void _drawDish(Canvas c, StageGeometry g, CircusDish dish) {
     final s = g.scale, r = g.radius;
-    var x = g.x(dish.id) + _poleShake(g, dish), y = g.topY(dish.id);
+    var x = g.x(dish.id), y = g.topY(dish.id);
     var tilt = dish.tilt;
     if (model.failedDish == dish.id) {
       final t = model.recoveryTime;
@@ -340,6 +402,9 @@ class CircusPainter extends CustomPainter {
         ..cubicTo(-rr * .78, 4 * s, rr * .78, 4 * s, rr, -depth)
         ..close();
       c.drawPath(body, Paint()..color = dark);
+      if (dish.kind == DishKind.bowl) {
+        _bowlStripes(c, body, dish.surfaceAngle, rr, depth, s);
+      }
       c.drawPath(body, _stroke);
       final top = Rect.fromCenter(
         center: Offset(0, -depth),
@@ -410,6 +475,36 @@ class CircusPainter extends CustomPainter {
           const Color(0xFFFFE599),
         );
       }
+    }
+    c.restore();
+  }
+
+  void _bowlStripes(
+    Canvas c,
+    Path silhouette,
+    double angle,
+    double radius,
+    double depth,
+    double s,
+  ) {
+    c.save();
+    c.clipPath(silhouette);
+    // Five unequal meridians avoid a strongly repeating wagon-wheel pattern.
+    // Visual phase integrates actual omega at a constant 1/4 rate to reduce aliasing.
+    for (final stripe in BowlStripe.project(angle)) {
+      final x = radius * stripe.x;
+      final width = (stripe.accent ? 5.0 : 3.0) * s * stripe.front;
+      final path = Path()
+        ..moveTo(x, -depth - 2 * s)
+        ..quadraticBezierTo(x * .94, -depth * .4, x * .74, 6 * s);
+      c.drawPath(
+        path,
+        Paint()
+          ..color = circusCream.withValues(alpha: stripe.accent ? .65 : .38)
+          ..strokeWidth = width
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round,
+      );
     }
     c.restore();
   }

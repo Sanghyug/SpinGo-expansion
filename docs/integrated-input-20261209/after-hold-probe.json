@@ -1,0 +1,70 @@
+{
+  "beforeHold": 0.4285714285714287,
+  "afterHold": 0.0,
+  "trace": [
+    {
+      "time": 0.0,
+      "wallMicros": 1796823557351674,
+      "event": "selected",
+      "pointer": 11,
+      "dish": 4,
+      "startX": 0.0,
+      "startY": 0.0,
+      "x": 0.0,
+      "y": 0.0,
+      "displacement": 0.0,
+      "threshold": 8.0,
+      "gesture": "candidate",
+      "defending": false
+    },
+    {
+      "time": 0.008333333333333333,
+      "wallMicros": 1796823557354666,
+      "event": "hold",
+      "pointer": 11,
+      "dish": 4,
+      "startX": 0.0,
+      "startY": 0.0,
+      "x": 0.0,
+      "y": 0.0,
+      "displacement": 0.0,
+      "threshold": 8.0,
+      "gesture": "hold",
+      "defending": true,
+      "reason": "existing immediate defense; success after 0.7s"
+    },
+    {
+      "time": 0.3000000000000001,
+      "wallMicros": 1796823557359657,
+      "event": "transition",
+      "pointer": 11,
+      "dish": 4,
+      "startX": 0.0,
+      "startY": 0.0,
+      "x": 10.0,
+      "y": 0.0,
+      "displacement": 10.0,
+      "threshold": 8.0,
+      "gesture": "swipe",
+      "defending": false,
+      "from": "hold",
+      "reason": "initial-point radius exceeded"
+    },
+    {
+      "time": 0.3000000000000001,
+      "wallMicros": 1796823557359657,
+      "event": "rejected",
+      "pointer": 11,
+      "dish": 4,
+      "startX": 0.0,
+      "startY": 0.0,
+      "x": 10.0,
+      "y": 0.0,
+      "displacement": 10.0,
+      "threshold": 8.0,
+      "gesture": "swipe",
+      "defending": false,
+      "reason": "monkey target requires hold"
+    }
+  ]
+}

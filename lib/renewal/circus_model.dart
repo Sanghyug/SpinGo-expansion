@@ -4,6 +4,8 @@ enum DishKind { plate, bowl, tray }
 
 enum ShowState { ready, playing, paused, recovering, gameOver }
 
+enum InputGesture { candidate, hold, swipe }
+
 enum MonkeyPhase { backstage, warning, entering, shaking, leaving }
 
 enum ShowEvent {
@@ -44,7 +46,7 @@ class CircusDish {
   DishKind kind = DishKind.plate;
   double omega = 15, angle = 0, phase = 0, tilt = 0, amplitude = 0;
   double flatTime = 0, morphTime = 0, impulse = 0;
-  double rodOffset = 0;
+  double rodOffset = 0, surfaceAngle = 0;
   bool falling = false, flying = false;
   CircusDish(this.id) {
     phase = id * 1.37;
@@ -78,9 +80,12 @@ class CircusDish {
 
 class _Contact {
   final int dish;
-  double movement = 0, holdTime = 0, displacement = 0;
-  bool swiping = false, inHoldRegion = true;
-  _Contact(this.dish);
+  final double startX, startY;
+  double x, y, holdTime = 0;
+  InputGesture gesture = InputGesture.candidate;
+  _Contact(this.dish, this.startX, this.startY) : x = startX, y = startY;
+  double get displacement =>
+      math.sqrt((x - startX) * (x - startX) + (y - startY) * (y - startY));
 }
 
 /// Pure Dart simulation. Rendering and audio never determine game outcomes.
@@ -92,12 +97,56 @@ class CircusModel {
   final List<ShowEvent> events = [];
   // Opt-in, bounded diagnostics; no logging or debug graphics by default.
   bool traceInput = const bool.fromEnvironment('SPINGO_INPUT_TRACE');
+  void Function(Map<String, Object?>)? traceSink;
   final List<Map<String, Object?>> inputTrace = [];
   void recordInput(Map<String, Object?> entry) {
     if (!traceInput) return;
     if (inputTrace.length >= 256) inputTrace.removeAt(0);
-    inputTrace.add({'time': animationTime, ...entry});
+    final record = <String, Object?>{
+      'time': animationTime,
+      'wallMicros': DateTime.now().microsecondsSinceEpoch,
+      ...entry,
+    };
+    inputTrace.add(record);
+    traceSink?.call(record);
   }
+
+  static const surfaceRotationScale = .25;
+  static const holdSlop =
+      8.0; // Flutter logical pixels, independent of stage scale.
+  int? dishForPointer(int pointer) => _contacts[pointer]?.dish;
+  InputGesture? gestureFor(int pointer) => _contacts[pointer]?.gesture;
+  bool isDefending(int dish) =>
+      attacking &&
+      target == dish &&
+      _contacts.values.any(
+        (c) => c.dish == dish && c.gesture == InputGesture.hold,
+      );
+  Iterable<Map<String, Object?>> get activeInputs => _contacts.entries.map(
+    (e) => {
+      'pointer': e.key,
+      'dish': e.value.dish,
+      'startX': e.value.startX,
+      'startY': e.value.startY,
+      'x': e.value.x,
+      'y': e.value.y,
+      'gesture': e.value.gesture.name,
+      'holdTime': e.value.holdTime,
+    },
+  );
+  Map<String, Object?> _contactTrace(int pointer, _Contact c) => {
+    'pointer': pointer,
+    'dish': c.dish,
+    'startX': c.startX,
+    'startY': c.startY,
+    'x': c.x,
+    'y': c.y,
+    'displacement': c.displacement,
+    'threshold': holdSlop,
+    'gesture': c.gesture.name,
+    'defending':
+        attacking && target == c.dish && c.gesture == InputGesture.hold,
+  };
 
   bool isGrabbed(int dish) => _contacts.values.any((c) => c.dish == dish);
 
@@ -163,7 +212,7 @@ class CircusModel {
     noticeTime = 0;
     holdProgress = 0;
     _swipeRemainder = 0;
-    _contacts.clear();
+    cancelTouches(reason: 'reset');
     events.clear();
   }
 
@@ -178,77 +227,124 @@ class CircusModel {
     if (state == ShowState.paused) state = _beforePause;
   }
 
-  void pointerDown(int pointer, int dish) {
-    if (state != ShowState.playing || dish < 0 || dish >= dishes.length) return;
-    _contacts[pointer] = _Contact(dish);
-    recordInput({'event': 'selected', 'pointer': pointer, 'dish': dish});
-  }
-
-  void pointerMove(int pointer, double distance, {bool inHoldRegion = true}) {
-    final contact = _contacts[pointer];
-    if (state != ShowState.playing || contact == null || !distance.isFinite) {
-      return;
-    }
-    contact.inHoldRegion = inHoldRegion;
-    contact.displacement += distance;
-    // A 6-unit directional dead zone rejects stationary jitter. Once crossed,
-    // preserve path length including reversals, independent of event frequency.
-    double amount;
-    if (!contact.swiping) {
-      if (contact.displacement.abs() < 6) {
-        recordInput({
-          'event': 'candidate',
-          'pointer': pointer,
-          'dish': contact.dish,
-          'reason': 'below directional slop',
-        });
-        _updateHoldProgress();
-        return;
-      }
-      contact.swiping = true;
-      amount = contact.displacement.abs();
-    } else {
-      amount = distance.abs();
-    }
-    contact.movement += amount;
-    if (contact.movement > 12) {
-      contact.holdTime = 0;
-      _updateHoldProgress();
-    }
-    if (attacking && contact.dish == target) {
+  void pointerDown(int pointer, int dish, {double x = 0, double y = 0}) {
+    if (state != ShowState.playing ||
+        dish < 0 ||
+        dish >= dishes.length ||
+        !x.isFinite ||
+        !y.isFinite) {
       recordInput({
         'event': 'rejected',
         'pointer': pointer,
-        'dish': contact.dish,
+        'dish': dish,
+        'reason': 'inactive show or invalid down',
+      });
+      return;
+    }
+    final contact = _Contact(dish, x, y);
+    _contacts[pointer] = contact;
+    recordInput({'event': 'selected', ..._contactTrace(pointer, contact)});
+  }
+
+  // Delta adapter retained for pure-model callers; coordinates are logical px.
+  void pointerMove(
+    int pointer,
+    double distance, {
+    double verticalDistance = 0,
+    double gameScale = 1,
+  }) {
+    final c = _contacts[pointer];
+    if (c == null) return;
+    pointerMoveTo(
+      pointer,
+      x: c.x + distance * gameScale,
+      y: c.y + verticalDistance * gameScale,
+      gameScale: gameScale,
+    );
+  }
+
+  void pointerMoveTo(
+    int pointer, {
+    required double x,
+    required double y,
+    required double gameScale,
+  }) {
+    final c = _contacts[pointer];
+    if (state != ShowState.playing ||
+        c == null ||
+        !x.isFinite ||
+        !y.isFinite ||
+        !gameScale.isFinite ||
+        gameScale <= 0) {
+      recordInput({
+        'event': 'rejected',
+        'pointer': pointer,
+        'reason': 'inactive show, missing contact or invalid coordinates',
+      });
+      return;
+    }
+    var dx = x - c.x;
+    c.x = x;
+    c.y = y;
+    if (c.gesture != InputGesture.swipe) {
+      if (c.displacement <= holdSlop) {
+        recordInput({
+          'event': 'candidate',
+          ..._contactTrace(pointer, c),
+          'reason': 'within initial-point jitter radius',
+        });
+        return;
+      }
+      final previous = c.gesture.name;
+      c.gesture = InputGesture.swipe;
+      c.holdTime = 0;
+      _updateHoldProgress();
+      // Replay net horizontal intent once, never the accumulated jitter path.
+      dx = x - c.startX;
+      recordInput({
+        'event': 'transition',
+        ..._contactTrace(pointer, c),
+        'from': previous,
+        'reason': 'initial-point radius exceeded',
+      });
+    }
+    final amount = dx.abs() / gameScale;
+    if (amount == 0) {
+      recordInput({
+        'event': 'rejected',
+        ..._contactTrace(pointer, c),
+        'reason': 'vertical-only movement: swipe locked, no horizontal boost',
+      });
+      return;
+    }
+    // Preserve the existing monkey target rule; state transition still occurs.
+    if (attacking && c.dish == target) {
+      recordInput({
+        'event': 'rejected',
+        ..._contactTrace(pointer, c),
         'reason': 'monkey target requires hold',
       });
       return;
     }
-    final dish = dishes[contact.dish];
+    final dish = dishes[c.dish];
     final before = dish.omega;
-    dish.omega = math.min(
-      50,
-      dish.omega + amount * .02 * dish.physics.boostFactor,
-    );
+    dish.omega = math.min(50, before + amount * .02 * dish.physics.boostFactor);
     final boost = dish.omega - before;
     if (boost > 0) {
       dish.impulse = math.min(1, dish.impulse + amount / 100);
-      dish.rodOffset =
-          (distance.sign *
-                  math.min(
-                    24,
-                    math.max(8, amount * .65 + dish.rodOffset.abs() * .5),
-                  ))
-              .clamp(-24.0, 24.0);
+      // Logical-pixel midpoint bend; the rod endpoints never inherit this.
+      dish.rodOffset = dx.sign * math.min(6, math.max(2, dx.abs() * .15));
     }
     recordInput({
       'event': 'applied',
-      'pointer': pointer,
-      'dish': contact.dish,
+      ..._contactTrace(pointer, c),
+      'gameDx': dx / gameScale,
       'distance': amount,
       'boost': boost,
       'before': before,
       'after': dish.omega,
+      'angle': dish.angle,
+      'surfaceAngle': dish.surfaceAngle,
       'rodOffset': dish.rodOffset,
     });
     _swipeRemainder += amount;
@@ -258,14 +354,29 @@ class CircusModel {
     }
   }
 
-  void pointerUp(int pointer) {
-    _contacts.remove(pointer);
+  void pointerUp(int pointer, {bool cancelled = false}) {
+    final c = _contacts.remove(pointer);
+    recordInput({
+      'event': cancelled ? 'cancel' : 'up',
+      if (c != null) ..._contactTrace(pointer, c) else 'pointer': pointer,
+      'reason': cancelled ? 'pointer cancelled' : 'released',
+    });
     _updateHoldProgress();
   }
 
-  void cancelTouches() {
+  void cancelTouches({String reason = 'show state changed'}) {
+    for (final entry in _contacts.entries) {
+      recordInput({
+        'event': 'cancel',
+        ..._contactTrace(entry.key, entry.value),
+        'reason': reason,
+      });
+    }
     _contacts.clear();
     holdProgress = 0;
+    for (final dish in dishes) {
+      dish.rodOffset = 0;
+    }
   }
 
   void advance(double delta) {
@@ -335,6 +446,9 @@ class CircusModel {
         return;
       }
       dish.angle = (dish.angle + dish.omega * dt) % (2 * math.pi);
+      dish.surfaceAngle =
+          (dish.surfaceAngle + dish.omega * surfaceRotationScale * dt) %
+          (2 * math.pi);
       final bowl = dish.kind == DishKind.bowl;
       final targetAmp =
           (1 - (dish.omega - 3) / (bowl ? 14 : 9)).clamp(0, 1) *
@@ -381,9 +495,18 @@ class CircusModel {
         }
       case MonkeyPhase.shaking:
         for (final contact in _contacts.values) {
-          if (contact.dish == target &&
-              contact.movement <= 12 &&
-              contact.inHoldRegion) {
+          if (contact.dish == target && contact.gesture != InputGesture.swipe) {
+            if (contact.gesture != InputGesture.hold) {
+              contact.gesture = InputGesture.hold;
+              final pointer = _contacts.entries
+                  .firstWhere((e) => identical(e.value, contact))
+                  .key;
+              recordInput({
+                'event': 'hold',
+                ..._contactTrace(pointer, contact),
+                'reason': 'existing immediate defense; success after 0.7s',
+              });
+            }
             contact.holdTime += dt;
           } else {
             contact.holdTime = 0;
@@ -414,9 +537,7 @@ class CircusModel {
     holdProgress = 0;
     if (!attacking) return;
     for (final contact in _contacts.values) {
-      if (contact.dish == target &&
-          contact.movement <= 12 &&
-          contact.inHoldRegion) {
+      if (contact.dish == target && contact.gesture != InputGesture.swipe) {
         holdProgress = math.max(
           holdProgress,
           (contact.holdTime / holdSeconds).clamp(0, 1),

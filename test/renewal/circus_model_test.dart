@@ -230,7 +230,7 @@ void main() {
     expect(g.monkey, MonkeyPhase.leaving);
   });
 
-  test('dragging or leaving target cancels defense', () {
+  test('intentional horizontal or vertical displacement cancels defense', () {
     final g = attacked()..pointerDown(1, 2);
     runFor(g, .4);
     g.pointerMove(1, 14);
@@ -240,7 +240,7 @@ void main() {
     g.pointerUp(1);
     g.pointerDown(2, 2);
     runFor(g, .3);
-    g.pointerMove(2, 1, inHoldRegion: false);
+    g.pointerMove(2, 0, verticalDistance: 9);
     runFor(g, .4);
     expect(g.holdProgress, 0);
   });
