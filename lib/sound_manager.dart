@@ -1,5 +1,7 @@
 // lib/sound_manager.dart
 import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'renewal/monkey_voice_gate.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
@@ -11,6 +13,16 @@ class SoundManager {
   static bool _muted = false;
 
   static bool get isMuted => _muted;
+  static Future<void> restoreSettings() async {
+    _muted =
+        (await SharedPreferences.getInstance()).getBool('spingo_muted') ??
+        _muted;
+  }
+
+  static final _voiceClock = Stopwatch()..start();
+  static double Function() voiceClockSeconds = () =>
+      _voiceClock.elapsedMicroseconds / 1000000;
+  static MonkeyVoiceGate voiceGate = MonkeyVoiceGate();
   static int _bgmEpoch = 0, _sfxEpoch = 0, _monkeyEpoch = 0;
   static Future<void>? _bgmContext;
   static StreamSubscription<void>? _monkeyComplete;
@@ -111,6 +123,10 @@ class SoundManager {
 
   static Future<void> toggleMute() async {
     _muted = !_muted;
+    await (await SharedPreferences.getInstance()).setBool(
+      'spingo_muted',
+      _muted,
+    );
     if (_muted) invalidatePendingSfx();
     recordAudio('mute', {'value': _muted});
     await _bgm.setVolume(_muted ? 0.0 : 1.0);
@@ -162,9 +178,20 @@ class SoundManager {
     }
   }
 
-  static Future<void> playMonkeySfx() async {
-    if (_muted) return;
-    await stopMonkeySfx();
+  static Future<void> playMonkeySfx({bool warning = false}) async {
+    final requestEpoch = _sfxEpoch;
+    if (_muted || !voiceGate.begin(voiceClockSeconds(), warning: warning)) {
+      recordAudio('monkeySkip', {
+        'reason': _muted ? 'muted' : 'playing/cooldown',
+        'warning': warning,
+      });
+      return;
+    }
+    await stopMonkeySfx(updateVoiceGate: false);
+    if (requestEpoch != _sfxEpoch || _muted) {
+      voiceGate.finish(voiceClockSeconds());
+      return;
+    }
     final epoch = _monkeyEpoch;
     final player = AudioPlayer();
     _monkeyPlayer = player;
@@ -181,7 +208,7 @@ class SoundManager {
         if (current()) unawaited(stopMonkeySfx());
       });
       recordAudio('monkeyPlay', {'player': player.playerId, 'focus': 'none'});
-      await player.play(AssetSource('audio/monkey_sound.mp3'));
+      await player.play(AssetSource('audio/monkey_chirp.wav'));
     } catch (e) {
       debugPrint('[SoundManager] Monkey SFX play failed: $e');
     } finally {
@@ -193,7 +220,11 @@ class SoundManager {
 
   // Keep the named argument source-compatible for legacy callers. Music is now
   // owned exclusively by show lifecycle, never by an effect's completion.
-  static Future<void> stopMonkeySfx({bool restartBgm = false}) async {
+  static Future<void> stopMonkeySfx({
+    bool restartBgm = false,
+    bool updateVoiceGate = true,
+  }) async {
+    if (updateVoiceGate) voiceGate.finish(voiceClockSeconds());
     _monkeyEpoch++;
     final player = _monkeyPlayer;
     final subscription = _monkeyComplete;

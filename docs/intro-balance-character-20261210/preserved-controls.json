@@ -1,0 +1,9 @@
+{
+  "lib/renewal/circus_painter.dart class StageGeometry": true,
+  "lib/renewal/circus_painter.dart   double _poleShake": true,
+  "lib/renewal/circus_painter.dart class BowlStripe": true,
+  "lib/renewal/circus_model.dart   void pointerDown": true,
+  "lib/renewal/circus_model.dart class DishPhysics": true,
+  "assets/renewal/monkey.png": true,
+  "assets/renewal/circus_stage.png": true
+}

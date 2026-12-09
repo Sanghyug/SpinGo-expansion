@@ -1,0 +1,61 @@
+{
+  "source": "injected-state fixture",
+  "plays": [
+    {
+      "wallMicros": 1796831192629176,
+      "action": "monkeyPlay",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "3c957c3f-5492-47fd-aff7-067dc6e60128",
+      "player": "497ebb40-74cd-45d3-9a30-4ce91e60f527",
+      "focus": "none"
+    },
+    {
+      "wallMicros": 1796831204630421,
+      "action": "monkeyPlay",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "3c957c3f-5492-47fd-aff7-067dc6e60128",
+      "player": "b283aaa3-1922-4c02-8d77-4a70fc123a9d",
+      "focus": "none"
+    }
+  ],
+  "skips": [
+    {
+      "wallMicros": 1796831199815017,
+      "action": "monkeySkip",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "3c957c3f-5492-47fd-aff7-067dc6e60128",
+      "reason": "playing/cooldown",
+      "warning": false
+    },
+    {
+      "wallMicros": 1796831210914508,
+      "action": "monkeySkip",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "3c957c3f-5492-47fd-aff7-067dc6e60128",
+      "reason": "playing/cooldown",
+      "warning": false
+    }
+  ],
+  "completions": [
+    {
+      "wallMicros": 1796831193258689,
+      "action": "monkeyComplete",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "3c957c3f-5492-47fd-aff7-067dc6e60128",
+      "player": "497ebb40-74cd-45d3-9a30-4ce91e60f527"
+    },
+    {
+      "wallMicros": 1796831205245884,
+      "action": "monkeyComplete",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "3c957c3f-5492-47fd-aff7-067dc6e60128",
+      "player": "b283aaa3-1922-4c02-8d77-4a70fc123a9d"
+    }
+  ]
+}

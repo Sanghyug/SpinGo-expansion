@@ -1,0 +1,58 @@
+[
+  {
+    "scale": 1.0,
+    "input": false,
+    "firstFailureWall": 12.016666666666843,
+    "totalWall": 37.79999999999914,
+    "playingSeconds": 33.566666666665405,
+    "failures": [
+      "fell",
+      "fell",
+      "fell"
+    ],
+    "score": 435,
+    "state": "gameOver"
+  },
+  {
+    "scale": 0.8,
+    "input": false,
+    "firstFailureWall": 15.016666666666993,
+    "totalWall": 44.8666666666654,
+    "playingSeconds": 40.641666666665,
+    "failures": [
+      "fell",
+      "fell",
+      "fell"
+    ],
+    "score": 506,
+    "state": "gameOver"
+  },
+  {
+    "scale": 1.0,
+    "input": true,
+    "firstFailureWall": 50.28333333333176,
+    "totalWall": 78.74999999999682,
+    "playingSeconds": 74.52500000000538,
+    "failures": [
+      "fell",
+      "fell",
+      "fell"
+    ],
+    "score": 2805,
+    "state": "gameOver"
+  },
+  {
+    "scale": 0.8,
+    "input": true,
+    "firstFailureWall": 37.01666666666585,
+    "totalWall": 88.14999999999628,
+    "playingSeconds": 81.51666666667761,
+    "failures": [
+      "flew",
+      "fell",
+      "fell"
+    ],
+    "score": 3155,
+    "state": "gameOver"
+  }
+]

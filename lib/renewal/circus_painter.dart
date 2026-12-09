@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'circus_model.dart';
+import 'circus_monkey.dart';
 
 const circusInk = Color(0xFF774126);
 const circusCream = Color(0xFFFFF0CD);
@@ -55,13 +56,38 @@ class StageGeometry {
 }
 
 class MonkeyRoam {
-  static const runDurationMultiplier = 1.25;
-  static const runHeightMultiplier = 1.35;
-  static double clock(double time, bool running) =>
-      time / (running ? runDurationMultiplier : 1);
-  static double jump(double time, bool running) =>
-      math.sin(clock(time, running) * (running ? 13 : 8)).abs() *
-      (running ? 24 * runHeightMultiplier : 5);
+  static const jumpSeconds = .75;
+  static const crossingSeconds = 2.0;
+  static double clock(double time, bool running) {
+    if (!running) return time;
+    final local = time % 9;
+    return (time / 9).floor() * 6 + math.min(local, 6);
+  }
+
+  static double jump(double time, bool running) {
+    if (!running) return math.sin(time * 8).abs() * 5;
+    if (time % 9 >= 6) return 0;
+    return math.sin(math.pi * (time % jumpSeconds) / jumpSeconds) * 32.4;
+  }
+
+  static double depth(CircusModel m) {
+    final stage =
+        1 +
+        .25 * Curves.easeInOut.transform(((m.elapsed - 30) / .32).clamp(0, 1));
+    if (m.monkey == MonkeyPhase.shaking) return 1.55;
+    if (m.monkey == MonkeyPhase.entering) {
+      return stage +
+          (1.55 - stage) *
+              Curves.easeInOut.transform((m.monkeyTime / 1.2).clamp(0, 1));
+    }
+    if (m.monkey == MonkeyPhase.leaving) {
+      return stage +
+          (1.55 - stage) *
+              (1 -
+                  Curves.easeInOut.transform((m.monkeyTime / 1.2).clamp(0, 1)));
+    }
+    return stage;
+  }
 }
 
 class BowlStripe {
@@ -103,8 +129,12 @@ class CircusPainter extends CustomPainter {
     for (final dish in model.dishes) {
       _drawPole(canvas, g, dish);
     }
+    _drawMonkey(canvas, g, handsOnly: true);
     for (final dish in model.dishes) {
       _drawDish(canvas, g, dish);
+    }
+    for (final dish in model.dishes) {
+      _dangerTicks(canvas, g, dish);
     }
     if (model.traceInput) {
       final paths = <int, Offset>{};
@@ -666,76 +696,191 @@ class CircusPainter extends CustomPainter {
     c.restore();
   }
 
-  void _drawMonkey(Canvas c, StageGeometry g) {
-    final img = monkeyImage;
-    if (img == null) return;
-    final s = g.scale;
+  MonkeyFrame monkeyFrame(StageGeometry g) {
+    final s = g.scale, h = 64 * s * MonkeyRoam.depth(model);
     final home = Offset(g.size.width * .065, g.size.height * .66);
-    final destination = Offset(
-      model.target >= 0 ? g.x(model.target) - 25 * s : home.dx,
-      g.baseY - 8 * s,
+    final stageTime = math.max(0.0, model.elapsed - (model.act >= 3 ? 60 : 30));
+    final running = model.act >= 3;
+    final time = MonkeyRoam.clock(stageTime, running);
+    final pace = running ? math.pi / MonkeyRoam.crossingSeconds : 1.0;
+    final stagePos = Offset(
+      home.dx +
+          g.size.width *
+              (running ? .83 : .28) *
+              (1 - math.cos(time * pace)) /
+              2,
+      g.baseY - 10 * s - MonkeyRoam.jump(stageTime, running) * s,
     );
-    var progress = 0.0;
-    switch (model.monkey) {
-      case MonkeyPhase.entering:
-        progress = (model.monkeyTime / 1.2).clamp(0, 1);
-      case MonkeyPhase.shaking:
-        progress = 1;
-      case MonkeyPhase.leaving:
-        progress = 1 - (model.monkeyTime / 1.2).clamp(0, 1);
-      default:
-        break;
+    var foot = model.act >= 2
+        ? Offset.lerp(home, stagePos, ((model.elapsed - 30) / .32).clamp(0, 1))!
+        : home;
+    var pose = MonkeyPose.sit;
+    double phase = 0;
+    if (model.act >= 2) {
+      pose = MonkeyPose.walk;
+      phase = time * 8;
     }
-    final t = Curves.easeInOut.transform(progress);
-    var pos = Offset.lerp(home, destination, t)!;
-    final height = (64 + 57 * t) * s;
-    if (model.monkey == MonkeyPhase.entering ||
-        model.monkey == MonkeyPhase.leaving) {
-      pos -= Offset(0, math.sin(model.monkeyTime * 19).abs() * 10 * s);
+    if (running) {
+      final local = stageTime % 9;
+      pose = local < 6
+          ? MonkeyPose.jump
+          : local < 7.3
+          ? MonkeyPose.look
+          : MonkeyPose.raise;
+      phase = (stageTime % MonkeyRoam.jumpSeconds) / MonkeyRoam.jumpSeconds;
     }
-    if (model.monkey == MonkeyPhase.backstage && model.act >= 2) {
-      final running = model.act >= 3;
-      final pace = running ? 2.9 : 1.0;
-      final time = model.elapsed - (running ? 60 : 30);
-      final range = g.size.width * (running ? .83 : .28);
-      final travel = (1 - math.cos(MonkeyRoam.clock(time, running) * pace)) / 2;
-      pos += Offset(
-        range * travel,
-        (g.baseY - home.dy - 10 * s) * math.min(1, time * 2),
-      );
-      pos -= Offset(0, MonkeyRoam.jump(time, running) * s);
-    }
-    if (model.monkey == MonkeyPhase.warning) {
-      pos -= Offset(0, math.sin(model.monkeyTime * 16).abs() * 16 * s);
-    }
-    if (model.attacking && model.holdProgress == 0) {
-      pos += Offset(math.sin(model.animationTime * 43) * 5 * s, 0);
-    }
-    c.save();
-    c.translate(pos.dx, pos.dy);
-    if (model.attacking) c.rotate(math.sin(model.animationTime * 30) * .06);
-    final rect = Rect.fromLTWH(
-      -height * .47,
-      -height,
-      height * img.width / img.height,
-      height,
-    );
-    c.drawImageRect(
-      img,
-      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-      rect,
-      Paint()..filterQuality = FilterQuality.medium,
-    );
-    if (model.monkey == MonkeyPhase.warning) {
-      _text(
-        c,
-        '!',
-        Offset(12 * s, -height - 12 * s),
-        25 * s,
-        const Color(0xFFFFDC70),
+    final toward = model.target >= 0
+        ? Offset(g.x(model.target) - h * .32, g.baseY - 7 * s)
+        : foot;
+    double progress = 0;
+    if (model.monkey == MonkeyPhase.entering) {
+      progress = Curves.easeInOut.transform(
+        (model.monkeyTime / 1.2).clamp(0, 1),
       );
     }
-    c.restore();
+    if (model.monkey == MonkeyPhase.shaking) progress = 1;
+    if (model.monkey == MonkeyPhase.leaving) {
+      progress =
+          1 - Curves.easeInOut.transform((model.monkeyTime / 1.2).clamp(0, 1));
+    }
+    if (model.monkey == MonkeyPhase.warning) {
+      pose = MonkeyPose.raise;
+      foot = Offset(foot.dx, g.baseY - 10 * s);
+    }
+    final approachFacing = toward.dx >= foot.dx ? 1.0 : -1.0;
+    final exitFacing = foot.dx >= toward.dx ? 1.0 : -1.0;
+    if (progress > 0) {
+      foot = Offset.lerp(Offset(foot.dx, g.baseY - 7 * s), toward, progress)!;
+      pose = model.monkey == MonkeyPhase.entering && progress < .7
+          ? MonkeyPose.walk
+          : MonkeyPose.reach;
+      phase = model.monkeyTime * 8;
+    }
+    List<Offset>? hands;
+    if (model.attacking && model.target >= 0) {
+      pose = MonkeyPose.brace;
+      phase = model.animationTime * 12;
+      final id = model.target, length = g.baseY - 7 * s - g.topY(id);
+      final bend = _poleShake(g, model.dishes[id]);
+      hands = [
+        g.polePoint(id, h * .43 / length, bend),
+        g.polePoint(id, h * .54 / length, bend),
+      ];
+    }
+    if (model.monkey == MonkeyPhase.entering &&
+        progress > .85 &&
+        model.target >= 0) {
+      final id = model.target,
+          length = g.baseY - 7 * s - g.topY(id),
+          bend = _poleShake(g, model.dishes[id]);
+      final p = ((progress - .85) / .15).clamp(0.0, 1.0);
+      final targets = [
+        g.polePoint(id, h * .43 / length, bend),
+        g.polePoint(id, h * .54 / length, bend),
+      ];
+      hands = [
+        Offset.lerp(foot + Offset(h * .24, -h * .48), targets[0], p)!,
+        Offset.lerp(foot + Offset(h * .38, -h * .54), targets[1], p)!,
+      ];
+    }
+    if (model.monkey == MonkeyPhase.leaving) {
+      pose = model.monkeyDefended && model.monkeyTime < .4
+          ? MonkeyPose.sheepish
+          : MonkeyPose.walk;
+      phase = model.monkeyTime * 8;
+    }
+    return MonkeyFrame(
+      foot: foot,
+      height: h,
+      pose: pose,
+      phase: phase,
+      facing: model.monkey == MonkeyPhase.leaving
+          ? exitFacing
+          : model.monkey == MonkeyPhase.entering && progress < .7
+          ? approachFacing
+          : progress > 0
+          ? 1
+          : math.sin(time * pace) >= 0
+          ? 1
+          : -1,
+      hands: hands,
+    );
+  }
+
+  void _drawMonkey(Canvas c, StageGeometry g, {bool handsOnly = false}) {
+    final frame = monkeyFrame(g);
+    CircusMonkey.draw(c, frame, portrait: monkeyImage, handsOnly: handsOnly);
+  }
+
+  List<Offset> dangerTickCenters(StageGeometry g, CircusDish d) {
+    final r = g.radius, s = g.scale;
+    final depth = d.kind == DishKind.bowl ? r * .65 : r * .34;
+    final underside = d.kind == DishKind.tray
+        ? -r * .34 + r * .13 + 8 * s
+        : (12 * s - depth) / 4;
+    final points = <Offset>[];
+    for (final x in [-r, r]) {
+      for (final y in [-depth - r * .24, 0.0]) {
+        points.add(
+          Offset(
+            g.x(d.id) +
+                x * math.cos(d.tilt) -
+                (y - underside) * math.sin(d.tilt),
+            g.topY(d.id) +
+                x * math.sin(d.tilt) +
+                (y - underside) * math.cos(d.tilt),
+          ),
+        );
+      }
+    }
+    final top = points.map((p) => p.dy).reduce(math.min);
+    // Screen-upright marks with a reserved HUD band and per-dish horizontal lane.
+    final x = g.x(d.id);
+    final nearHud =
+        x - 24 < 190 * s ||
+        (x - g.size.width / 2).abs() < 85 * s + 24 ||
+        x + 24 > g.size.width - 250 * s;
+    final y = (top - 15).clamp(nearHud ? 70 * s + 12 : 18.0, g.baseY - 75 * s);
+    return [
+      Offset(g.x(d.id) - 19, y + 3),
+      Offset(g.x(d.id), y - 3),
+      Offset(g.x(d.id) + 19, y + 3),
+    ];
+  }
+
+  void _dangerTicks(Canvas c, StageGeometry g, CircusDish d) {
+    if (d.fallWarning < .01 || model.state != ShowState.playing) return;
+    final strength = math.sqrt(d.fallWarning.clamp(0, 1));
+    final centers = dangerTickCenters(g, d);
+    for (var i = 0; i < 3; i++) {
+      final length = 12 + 5 * strength;
+      final a = centers[i] + Offset((i - 1) * 2, -length / 2),
+          b = centers[i] + Offset(-(i - 1) * 2, length / 2);
+      c.drawLine(
+        a,
+        b,
+        Paint()
+          ..color = circusInk
+          ..strokeWidth = 8 + strength
+          ..strokeCap = StrokeCap.round,
+      );
+      c.drawLine(
+        a,
+        b,
+        Paint()
+          ..color = circusCream
+          ..strokeWidth = 6 + strength
+          ..strokeCap = StrokeCap.round,
+      );
+      c.drawLine(
+        a,
+        b,
+        Paint()
+          ..color = const Color(0xFFEB332B)
+          ..strokeWidth = 3 + strength
+          ..strokeCap = StrokeCap.round,
+      );
+    }
   }
 
   void _star(Canvas c, Offset center, double radius, Color color) {

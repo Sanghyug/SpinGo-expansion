@@ -1,0 +1,24 @@
+PoseAudio {"wallMicros":1796831186707029,"action":"showEvent","bgmState":"stopped","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"started","state":"playing"}
+PoseAudio {"wallMicros":1796831186712407,"action":"showSync","bgmState":"stopped","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","state":"playing","disposed":false}
+PoseAudio {"wallMicros":1796831186937147,"action":"bgmPlay","bgmState":"stopped","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","file":"main.mp3","force":true}
+PoseAudio {"wallMicros":1796831192613702,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"monkeyExcited","state":"playing"}
+PoseAudio {"wallMicros":1796831192629176,"action":"monkeyPlay","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","player":"497ebb40-74cd-45d3-9a30-4ce91e60f527","focus":"none"}
+PoseAudio {"wallMicros":1796831193258689,"action":"monkeyComplete","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","player":"497ebb40-74cd-45d3-9a30-4ce91e60f527"}
+PoseAudio {"wallMicros":1796831193259100,"action":"monkeyStop","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","player":"497ebb40-74cd-45d3-9a30-4ce91e60f527"}
+PoseAudio {"wallMicros":1796831199814375,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"monkeyDecoration","state":"playing"}
+PoseAudio {"wallMicros":1796831199815017,"action":"monkeySkip","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","reason":"playing/cooldown","warning":false}
+PoseAudio {"wallMicros":1796831204613989,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"monkeyWarning","state":"playing"}
+PoseAudio {"wallMicros":1796831204630421,"action":"monkeyPlay","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","player":"b283aaa3-1922-4c02-8d77-4a70fc123a9d","focus":"none"}
+PoseAudio {"wallMicros":1796831205245884,"action":"monkeyComplete","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","player":"b283aaa3-1922-4c02-8d77-4a70fc123a9d"}
+PoseAudio {"wallMicros":1796831205246220,"action":"monkeyStop","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","player":"b283aaa3-1922-4c02-8d77-4a70fc123a9d"}
+PoseAudio {"wallMicros":1796831205814642,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"monkeyAttack","state":"playing"}
+PoseAudio {"wallMicros":1796831207315110,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"defended","state":"playing"}
+PoseAudio {"wallMicros":1796831210914088,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"monkeyDecoration","state":"playing"}
+PoseAudio {"wallMicros":1796831210914508,"action":"monkeySkip","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","reason":"playing/cooldown","warning":false}
+PoseAudio {"wallMicros":1796831211015786,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"fell","state":"recovering"}
+PoseAudio {"wallMicros":1796831211016776,"action":"bgmStop","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","reason":"recovering"}
+PoseAudio {"wallMicros":1796831211040360,"action":"sfxPlay","bgmState":"stopped","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","file":"crash.wav","player":"8ed7ec78-6d61-4c44-93ea-b5713dd8907c"}
+PoseAudio {"wallMicros":1796831212414263,"action":"showEvent","bgmState":"stopped","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","event":"respawned","state":"playing"}
+PoseAudio {"wallMicros":1796831212414465,"action":"showSync","bgmState":"stopped","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","state":"playing","disposed":false}
+PoseAudio {"wallMicros":1796831212439429,"action":"bgmPlay","bgmState":"stopped","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","file":"main.mp3","force":true}
+PoseAudio {"wallMicros":1796831214603659,"action":"bgmStop","bgmState":"playing","muted":false,"bgmId":"3c957c3f-5492-47fd-aff7-067dc6e60128","reason":"fixture complete"}

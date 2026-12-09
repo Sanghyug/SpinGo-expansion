@@ -13,6 +13,7 @@ enum ShowEvent {
   transformed,
   respawned,
   monkeyExcited,
+  monkeyDecoration,
   monkeyWarning,
   monkeyAttack,
   defended,
@@ -92,7 +93,16 @@ class _Contact {
 
 /// Pure Dart simulation. Rendering and audio never determine game outcomes.
 class CircusModel {
-  CircusModel({int seed = 73}) : _random = math.Random(seed);
+  CircusModel({int seed = 73, this.naturalFrictionScale = defaultFrictionScale})
+    : assert(naturalFrictionScale > 0),
+      _random = math.Random(seed);
+  static const legacyFrictionScale = 1.0;
+  static const defaultFrictionScale = .8;
+  final double naturalFrictionScale;
+  double naturalDeceleration(CircusDish dish) =>
+      dish.physics.friction * frictionMultiplier * naturalFrictionScale;
+  bool monkeyDefended = false;
+  int _lastDecorationCycle = -1;
   final math.Random _random;
   final List<CircusDish> dishes = List.generate(5, CircusDish.new);
   final Map<int, _Contact> _contacts = {};
@@ -208,6 +218,8 @@ class CircusModel {
     target = -1;
     monkeyTime = 0;
     nextMonkeyAt = firstMonkeyAt;
+    monkeyDefended = false;
+    _lastDecorationCycle = -1;
     recoveryTime = 0;
     failedDish = null;
     notice = '';
@@ -394,7 +406,7 @@ class CircusModel {
 
   // Presentation-only local estimate: the failure threshold remains omega <= 3.
   double secondsToFall(CircusDish dish) {
-    var deceleration = dish.physics.friction * frictionMultiplier;
+    var deceleration = naturalDeceleration(dish);
     if (attacking && target == dish.id) {
       if (holdProgress > 0) {
         return double.infinity; // existing defense floor: 10
@@ -433,6 +445,13 @@ class CircusModel {
     final previousAct = act;
     elapsed += dt;
     if (previousAct < 3 && act >= 3) events.add(ShowEvent.monkeyExcited);
+    if (elapsed >= 60 && monkey == MonkeyPhase.backstage) {
+      final cycle = ((elapsed - 60) / 9).floor();
+      if ((elapsed - 60) % 9 >= 7.3 && cycle != _lastDecorationCycle) {
+        _lastDecorationCycle = cycle;
+        events.add(ShowEvent.monkeyDecoration);
+      }
+    }
     noticeTime = math.max(0, noticeTime - dt);
     if (transformations < transformAt.length &&
         elapsed >= transformAt[transformations]) {
@@ -457,7 +476,7 @@ class CircusModel {
           dish.omega = math.min(50, dish.omega + 8 * dt);
         }
       }
-      dish.omega -= physics.friction * frictionMultiplier * dt;
+      dish.omega -= naturalDeceleration(dish) * dt;
       dish.morphTime = math.max(0, dish.morphTime - dt);
       dish.impulse = math.max(0, dish.impulse - dt * 3);
       dish.rodOffset *= math.exp(-dt * 20);
@@ -499,6 +518,7 @@ class CircusModel {
       case MonkeyPhase.backstage:
         if (elapsed >= nextMonkeyAt) {
           target = _random.nextInt(5);
+          monkeyDefended = false;
           monkey = MonkeyPhase.warning;
           monkeyTime = 0;
           events.add(ShowEvent.monkeyWarning);
@@ -541,6 +561,7 @@ class CircusModel {
           bonus += 150;
           notice = '잘 막았어요! +150';
           noticeTime = 2;
+          monkeyDefended = true;
           events.add(ShowEvent.defended);
           _leaveMonkey();
         } else if (monkeyTime >= 4) {

@@ -1,0 +1,43 @@
+--------- beginning of main
+[IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+The Dart VM service is listening on http://127.0.0.1:39209/wuS91_rPP-Q=/
+SpinGoPlay {"event":"started","elapsed":0.008336,"state":"playing","lives":3,"score":0,"wallMicros":1796830529889254}
+SpinGoAudio {"wallMicros":1796830529890590,"action":"showEvent","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"started","state":"playing"}
+SpinGoAudio {"wallMicros":1796830529900958,"action":"showSync","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","state":"playing","disposed":false}
+SpinGoAudio {"wallMicros":1796830529925570,"action":"bgmPlay","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","file":"main.mp3","force":true}
+SpinGoPlay {"event":"transformed","elapsed":30.007568000000386,"state":"playing","lives":3,"score":870,"wallMicros":1796830559889275}
+SpinGoAudio {"wallMicros":1796830559889655,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"transformed","state":"playing"}
+SpinGoPlay {"event":"fell","elapsed":43.24056800000047,"state":"recovering","lives":2,"score":1222,"wallMicros":1796830573122834}
+SpinGoAudio {"wallMicros":1796830573123062,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"fell","state":"recovering"}
+SpinGoAudio {"wallMicros":1796830573123573,"action":"bgmStop","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","reason":"recovering"}
+SpinGoAudio {"wallMicros":1796830573141270,"action":"sfxPlay","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","file":"crash.wav","player":"94991a12-27d7-4dcd-b81d-5d6a31eabfc5"}
+SpinGoPlay {"event":"respawned","elapsed":43.24056800000047,"state":"playing","lives":2,"score":1222,"wallMicros":1796830574530791}
+SpinGoAudio {"wallMicros":1796830574531009,"action":"showEvent","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"respawned","state":"playing"}
+SpinGoAudio {"wallMicros":1796830574531110,"action":"showSync","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","state":"playing","disposed":false}
+SpinGoAudio {"wallMicros":1796830574559399,"action":"bgmPlay","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","file":"main.mp3","force":true}
+SpinGoPlay {"event":"transformed","elapsed":55.00693500000051,"state":"playing","lives":2,"score":1620,"wallMicros":1796830586296996}
+SpinGoAudio {"wallMicros":1796830586297197,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"transformed","state":"playing"}
+SpinGoPlay {"event":"monkeyExcited","elapsed":60.00680200000056,"state":"playing","lives":2,"score":1750,"wallMicros":1796830591296933}
+SpinGoAudio {"wallMicros":1796830591297092,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"monkeyExcited","state":"playing"}
+SpinGoAudio {"wallMicros":1796830591310639,"action":"monkeyPlay","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","player":"3bf3203d-e88b-4e73-b0df-cff6472d2f03","focus":"none"}
+SpinGoPlay {"event":"fell","elapsed":60.5401213333339,"state":"recovering","lives":1,"score":1765,"wallMicros":1796830591830444}
+SpinGoAudio {"wallMicros":1796830591830700,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"fell","state":"recovering"}
+SpinGoAudio {"wallMicros":1796830591830885,"action":"bgmStop","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","reason":"recovering"}
+SpinGoAudio {"wallMicros":1796830591843644,"action":"monkeyStop","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","player":"3bf3203d-e88b-4e73-b0df-cff6472d2f03"}
+SpinGoAudio {"wallMicros":1796830591859825,"action":"sfxPlay","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","file":"crash.wav","player":"707f56a0-6187-4bf0-a029-93202dd78411"}
+SpinGoPlay {"event":"respawned","elapsed":60.5401213333339,"state":"playing","lives":1,"score":1765,"wallMicros":1796830593238800}
+SpinGoAudio {"wallMicros":1796830593239014,"action":"showEvent","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"respawned","state":"playing"}
+SpinGoAudio {"wallMicros":1796830593239129,"action":"showSync","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","state":"playing","disposed":false}
+SpinGoAudio {"wallMicros":1796830593259796,"action":"bgmPlay","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","file":"main.mp3","force":true}
+SpinGoPlay {"event":"monkeyDecoration","elapsed":67.30661233333319,"state":"playing","lives":1,"score":1943,"wallMicros":1796830600005641}
+SpinGoAudio {"wallMicros":1796830600005854,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"monkeyDecoration","state":"playing"}
+SpinGoAudio {"wallMicros":1796830600006061,"action":"monkeySkip","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","reason":"playing/cooldown","warning":false}
+SpinGoPlay {"event":"fell","elapsed":72.23981866666534,"state":"recovering","lives":0,"score":2072,"wallMicros":1796830604938776}
+SpinGoAudio {"wallMicros":1796830604939001,"action":"showEvent","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"fell","state":"recovering"}
+SpinGoAudio {"wallMicros":1796830604939145,"action":"bgmStop","bgmState":"playing","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","reason":"recovering"}
+SpinGoAudio {"wallMicros":1796830604949672,"action":"sfxPlay","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","file":"crash.wav","player":"b76b7edd-8ab0-4398-9809-4f43aa1a6043"}
+SpinGoPlay {"event":"gameOver","elapsed":72.23981866666534,"state":"gameOver","lives":0,"score":2072,"wallMicros":1796830606346907}
+SpinGoAudio {"wallMicros":1796830606349402,"action":"showEvent","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","event":"gameOver","state":"gameOver"}
+SpinGoAudio {"wallMicros":1796830606349534,"action":"showSync","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","state":"gameOver","disposed":false}
+SpinGoAudio {"wallMicros":1796830606349660,"action":"bgmStop","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","reason":"gameOver"}
+SpinGoAudio {"wallMicros":1796830606731806,"action":"sfxComplete","bgmState":"stopped","muted":false,"bgmId":"f4568ae8-0141-4cc7-a4fb-d141fb113c91","file":"crash.wav"}

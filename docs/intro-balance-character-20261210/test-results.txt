@@ -1,0 +1,115 @@
+
+00:00 +0: loading C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart                                                                                                                    
+00:01 +0: loading C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart                                                                                                                    
+00:02 +0: loading C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart                                                                                                                    
+00:02 +0: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: (setUpAll)                                                                                                                
+00:02 +0: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: 3 monkey completions never stop, duck or restart existing music                                                           
+00:02 +1: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: 3 monkey completions never stop, duck or restart existing music                                                           
+00:02 +1: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: late completion after failure cannot restart; respawn starts music once                                                   
+00:02 +2: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: late completion after failure cannot restart; respawn starts music once                                                   
+00:02 +2: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: pending effect is invalidated by pause and mute                                                                           
+00:02 +3: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: pending effect is invalidated by pause and mute                                                                           
+00:02 +3: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: immediate lifecycle cancellation before effect setup prevents late start                                                  
+00:02 +4: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: immediate lifecycle cancellation before effect setup prevents late start                                                  
+00:02 +4: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: mute persists across settings restoration                                                                                 
+00:02 +5: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: mute persists across settings restoration                                                                                 
+00:02 +5: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: legacy stop argument never resurrects music while paused or muted                                                         
+00:02 +6: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: legacy stop argument never resurrects music while paused or muted                                                         
+00:02 +6: C:/Users/parki/spingo_renewal/test/renewal/circus_audio_test.dart: (tearDownAll)                                                                                                             
+00:02 +6: loading C:/Users/parki/spingo_renewal/test/renewal/circus_capture_test.dart                                                                                                                  
+00:02 +6: C:/Users/parki/spingo_renewal/test/renewal/circus_capture_test.dart: (setUpAll)                                                                                                              
+00:02 +6: C:/Users/parki/spingo_renewal/test/renewal/circus_capture_test.dart: capture scripted input and surface rotation at 30 fps                                                                   
+00:02 +6 ~1: C:/Users/parki/spingo_renewal/test/renewal/circus_capture_test.dart: capture scripted input and surface rotation at 30 fps                                                                
+00:02 +6 ~1: C:/Users/parki/spingo_renewal/test/renewal/circus_capture_test.dart: capture scripted input and surface rotation at 60 fps                                                                
+00:02 +6 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_capture_test.dart: capture scripted input and surface rotation at 60 fps                                                                
+00:02 +6 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_capture_test.dart: (tearDownAll)                                                                                                        
+00:03 +6 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_capture_test.dart: (tearDownAll)                                                                                                        
+00:03 +6 ~2: loading C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart                                                                                                                
+00:03 +6 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: DishKind.plate warns before natural fall without changing failure time                                                
+00:03 +7 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: DishKind.plate warns before natural fall without changing failure time                                                
+00:03 +7 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: DishKind.bowl warns before natural fall without changing failure time                                                 
+00:03 +8 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: DishKind.bowl warns before natural fall without changing failure time                                                 
+00:03 +8 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: DishKind.tray warns before natural fall without changing failure time                                                 
+00:03 +9 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: DishKind.tray warns before natural fall without changing failure time                                                 
+00:03 +9 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: swipe recovery clears actual danger gradually; pause freezes and reset clears                                         
+00:03 +10 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: swipe recovery clears actual danger gradually; pause freezes and reset clears                                        
+00:03 +10 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: same urgency across materials; hot spin and protected monkey never imply low-speed fall                              
+00:03 +11 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: same urgency across materials; hot spin and protected monkey never imply low-speed fall                              
+00:03 +11 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: running has separate 0.75s hops and 2s crossings; first roam unchanged                                               
+00:03 +12 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: running has separate 0.75s hops and 2s crossings; first roam unchanged                                               
+00:03 +12 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_danger_test.dart: (tearDownAll)                                                                                                        
+00:03 +12 ~2: loading C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart                                                                                                                
+00:03 +12 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: single friction scale gives 25% more no-input time and warning uses same decay                                        
+00:03 +13 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: single friction scale gives 25% more no-input time and warning uses same decay                                        
+00:03 +13 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: trial warning uses actual slower decay and remains visible before fall                                                
+00:03 +14 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: trial warning uses actual slower decay and remains visible before fall                                                
+00:03 +14 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: record marginal overspeed side effect without changing threshold or boost                                             
+00:03 +15 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: record marginal overspeed side effect without changing threshold or boost                                             
+00:03 +15 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: voice gate keeps cooldown across actions and skips rather than queues                                                 
+00:03 +16 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: voice gate keeps cooldown across actions and skips rather than queues                                                 
+00:03 +16 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: perspective, fixed feet and two hands follow the actual curved rod                                                    
+00:03 +17 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: perspective, fixed feet and two hands follow the actual curved rod                                                    
+00:03 +17 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: three screen-upright warning marks remain within each dish lane and HUD bounds                                        
+00:03 +18 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: three screen-upright warning marks remain within each dish lane and HUD bounds                                        
+00:03 +18 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:04 +18 ~2: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:04 +18 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:04 +19 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:04 +20 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:05 +21 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:05 +22 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:05 +23 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:05 +24 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:05 +25 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_dec10_test.dart: intro is isolated; start once, pause resume, exit to intro at Size(640.0, 360.0)                                      
+00:05 +26 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:05 +27 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +27 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +28 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +29 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +30 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +31 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +32 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +33 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +34 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +35 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +36 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +37 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +38 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +39 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +40 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +41 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +42 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +43 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +44 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +45 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +46 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +47 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +48 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +49 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +50 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +51 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 1.0, left: 0.0, right: 0.0, size: Size(844.0, 390.0))   
+00:06 +51 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 2.625, left: 39.6, right: 0.0, size: Size(891.4, 411.4))
+00:06 +52 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 2.625, left: 39.6, right: 0.0, size: Size(891.4, 411.4))
+00:06 +52 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 2.625, left: 0.0, right: 39.6, size: Size(891.4, 411.4))
+00:07 +52 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 2.625, left: 0.0, right: 39.6, size: Size(891.4, 411.4))
+00:07 +53 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_input_regression_test.dart: ... vs center: hold slow fast boundary UI at (dpr: 2.625, left: 0.0, right: 39.6, size: Size(891.4, 411.4))
+00:07 +54 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_swipe_test.dart: 100 captured swipes and boundaries at Size(844.0, 390.0)                                                              
+00:08 +54 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_swipe_test.dart: 100 captured swipes and boundaries at Size(844.0, 390.0)                                                              
+00:08 +55 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(844.0, 390.0)                                                              
+00:08 +56 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(844.0, 390.0)                                                              
+00:08 +57 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(844.0, 390.0)                                                              
+00:09 +57 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(844.0, 390.0)                                                              
+00:09 +58 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(844.0, 390.0)                                                              
+00:09 +58 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(915.0, 412.0)                                                              
+00:09 +59 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(915.0, 412.0)                                                              
+00:09 +59 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(640.0, 360.0)                                                              
+00:09 +60 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: five pole layout, start and pause at Size(640.0, 360.0)                                                              
+00:09 +60 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: touch region follows each pole height without covering its neighbor                                                  
+00:09 +61 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: touch region follows each pole height without covering its neighbor                                                  
+00:09 +61 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: exit confirms before returning to the show start                                                                     
+00:09 +62 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: exit confirms before returning to the show start                                                                     
+00:09 +62 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: portrait prompts rotation without hidden running simulation                                                          
+00:09 +63 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: portrait prompts rotation without hidden running simulation                                                          
+00:09 +63 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: real pointer hold and cancel affect the attacked pole                                                                
+00:09 +64 ~3: C:/Users/parki/spingo_renewal/test/renewal/circus_widget_test.dart: real pointer hold and cancel affect the attacked pole                                                                
+00:09 +64 ~3: All tests passed!                                                                                                                                                                        

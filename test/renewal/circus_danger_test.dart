@@ -9,7 +9,7 @@ void main() {
   final measurements = <Map<String, Object?>>[];
   for (final kind in DishKind.values) {
     test('$kind warns before natural fall without changing failure time', () {
-      final g = CircusModel()..start();
+      final g = CircusModel(naturalFrictionScale: 1)..start();
       final d = g.dishes[0]..kind = kind;
       d.omega = 3 + d.physics.friction * 4;
       double? visible;
@@ -37,7 +37,7 @@ void main() {
   test(
     'swipe recovery clears actual danger gradually; pause freezes and reset clears',
     () {
-      final g = CircusModel()..start();
+      final g = CircusModel(naturalFrictionScale: 1)..start();
       final d = g.dishes[0]..omega = 5;
       for (var i = 0; i < 30; i++) {
         g.advance(1 / 120);
@@ -64,7 +64,7 @@ void main() {
   test(
     'same urgency across materials; hot spin and protected monkey never imply low-speed fall',
     () {
-      final g = CircusModel()..start();
+      final g = CircusModel(naturalFrictionScale: 1)..start();
       final risks = <double>[];
       for (final kind in DishKind.values) {
         final d = g.dishes[0]..kind = kind;
@@ -86,14 +86,13 @@ void main() {
     },
   );
   test(
-    'second roam is 1.25x longer and 1.35x higher; first roam unchanged',
+    'running has separate 0.75s hops and 2s crossings; first roam unchanged',
     () {
-      final period = math.pi * MonkeyRoam.runDurationMultiplier / 13;
-      expect(period / (math.pi / 13), closeTo(1.25, 1e-9));
-      expect(MonkeyRoam.jump(period / 2, true), closeTo(24 * 1.35, 1e-9));
-      expect(MonkeyRoam.jump(period, true), closeTo(0, 1e-9));
+      expect(MonkeyRoam.jump(.375, true), closeTo(32.4, 1e-9));
+      expect(MonkeyRoam.jump(.75, true), closeTo(0, 1e-9));
+      expect(MonkeyRoam.clock(2, true), 2);
+      expect(MonkeyRoam.jump(7, true), 0);
       expect(MonkeyRoam.jump(math.pi / 16, false), closeTo(5, 1e-9));
-      expect(MonkeyRoam.clock(2.5, true) * 2.9, closeTo(5.8, 1e-9));
     },
   );
   tearDownAll(() {

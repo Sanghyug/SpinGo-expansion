@@ -8,9 +8,11 @@ import 'package:flutter/services.dart';
 import '../sound_manager.dart';
 import 'circus_model.dart';
 import 'circus_painter.dart';
+import 'circus_intro.dart';
 
 class CircusApp extends StatelessWidget {
-  const CircusApp({super.key});
+  const CircusApp({super.key, this.enableAudio = true});
+  final bool enableAudio;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'SpinGo · 꼬마 서커스',
@@ -21,12 +23,69 @@ class CircusApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xFFB85C49),
       useMaterial3: true,
     ),
-    home: const CircusGamePage(),
+    home: CircusHome(enableAudio: enableAudio),
   );
 }
 
+class CircusHome extends StatefulWidget {
+  const CircusHome({super.key, this.enableAudio = true});
+  final bool enableAudio;
+  @override
+  State<CircusHome> createState() => _CircusHomeState();
+}
+
+class _CircusHomeState extends State<CircusHome> {
+  bool playing = false, launching = false;
+  int session = 0;
+  Future<void> start() async {
+    if (playing || launching) return;
+    launching = true;
+    try {
+      await precacheImage(
+        const AssetImage('assets/renewal/circus_stage.png'),
+        context,
+      );
+      if (!mounted) return;
+      await precacheImage(
+        const AssetImage('assets/renewal/monkey.png'),
+        context,
+      );
+      if (mounted) {
+        setState(() {
+          session++;
+          playing = true;
+        });
+      }
+    } finally {
+      launching = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => playing
+      ? CircusGamePage(
+          key: ValueKey(session),
+          enableAudio: widget.enableAudio,
+          autoStart: true,
+          allowScoreSubmission: !const bool.fromEnvironment('SPINGO_TEST_RUN'),
+          onExit: () {
+            if (mounted) setState(() => playing = false);
+          },
+        )
+      : CircusIntro(onStart: start, enableAudio: widget.enableAudio);
+}
+
 class CircusGamePage extends StatefulWidget {
-  const CircusGamePage({super.key, this.model, this.enableAudio = true});
+  const CircusGamePage({
+    super.key,
+    this.model,
+    this.enableAudio = true,
+    this.autoStart = false,
+    this.onExit,
+    this.allowScoreSubmission = true,
+  });
+  final bool autoStart, allowScoreSubmission;
+  final VoidCallback? onExit;
   final CircusModel? model;
   final bool enableAudio;
   @override
@@ -39,7 +98,10 @@ class _CircusGamePageState extends State<CircusGamePage>
   late final Ticker _ticker;
   Duration? _lastTick;
   ui.Image? _monkeyImage;
-  bool _muted = false, _disposed = false;
+  bool _muted = false,
+      _disposed = false,
+      _exiting = false,
+      _exitComplete = false;
   Future<void> _audioQueue = Future.value();
   static const _leaderboard = MethodChannel('spingo/leaderboard');
   bool _openingLeaderboard = false;
@@ -75,6 +137,11 @@ class _CircusGamePageState extends State<CircusGamePage>
     setState(() {
       _monkeyImage = frame.image;
     });
+    if (widget.autoStart && game.state == ShowState.ready) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && game.state == ShowState.ready) _start();
+      });
+    }
   }
 
   void _tick(Duration time) {
@@ -95,7 +162,14 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   void _onEvent(ShowEvent event) {
-    if (event == ShowEvent.gameOver && _isAndroid) {
+    if (const bool.fromEnvironment('SPINGO_PLAY_TRACE')) {
+      debugPrint(
+        'SpinGoPlay ${jsonEncode({'event': event.name, 'elapsed': game.elapsed, 'state': game.state.name, 'lives': game.lives, 'score': game.score, 'wallMicros': DateTime.now().microsecondsSinceEpoch})}',
+      );
+    }
+    if (event == ShowEvent.gameOver &&
+        _isAndroid &&
+        widget.allowScoreSubmission) {
       unawaited(_showLeaderboard(interactive: false));
     }
     if (!widget.enableAudio) return;
@@ -121,10 +195,13 @@ class _CircusGamePageState extends State<CircusGamePage>
           }
         });
       case ShowEvent.monkeyExcited:
+      case ShowEvent.monkeyDecoration:
       case ShowEvent.monkeyWarning:
         _queueAudio(() async {
           if (!_disposed && game.state == ShowState.playing) {
-            await SoundManager.playMonkeySfx();
+            await SoundManager.playMonkeySfx(
+              warning: event == ShowEvent.monkeyWarning,
+            );
           }
         });
       case ShowEvent.defended:
@@ -167,7 +244,11 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   Future<void> _showLeaderboard({required bool interactive}) async {
-    if (_openingLeaderboard || game.state != ShowState.gameOver) return;
+    if (!widget.allowScoreSubmission ||
+        _openingLeaderboard ||
+        game.state != ShowState.gameOver) {
+      return;
+    }
     _openingLeaderboard = true;
     try {
       final opened = await _leaderboard.invokeMethod<bool>('show', {
@@ -213,13 +294,20 @@ class _CircusGamePageState extends State<CircusGamePage>
     }
   }
 
-  void _exitShow() {
+  Future<void> _exitShow() async {
+    if (_exiting) return;
+    _exiting = true;
     _cancelLeaderboard();
     setState(() {
       _clearPointers();
       game.reset();
     });
     _syncMusic(stopEffects: true);
+    await _audioQueue;
+    if (!mounted) return;
+    _exitComplete = widget.onExit != null;
+    widget.onExit?.call();
+    if (widget.onExit == null) _exiting = false;
   }
 
   void _clearPointers() {
@@ -240,6 +328,7 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   void _start() {
+    if (_exiting) return;
     setState(game.start);
   }
 
@@ -285,6 +374,7 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   Future<void> _confirmExit() async {
+    if (_exiting) return;
     final running =
         game.state == ShowState.playing || game.state == ShowState.recovering;
     _pause();
@@ -339,191 +429,202 @@ class _CircusGamePageState extends State<CircusGamePage>
     _clearPointers();
     WidgetsBinding.instance.removeObserver(this);
     _monkeyImage?.dispose();
-    _syncMusic();
+    if (!_exitComplete) _syncMusic();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Focus(
-      autofocus: true,
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.space) {
-          if (game.state == ShowState.ready) {
-            _start();
-          } else if (game.state == ShowState.paused) {
-            _resume();
-          } else {
-            _pause();
-          }
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: LayoutBuilder(
-        builder: (context, outer) {
-          if (outer.maxWidth < outer.maxHeight) {
-            if (game.state == ShowState.playing ||
-                game.state == ShowState.recovering) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _pause();
-              });
+  Widget build(BuildContext context) => PopScope(
+    canPop: widget.onExit == null,
+    onPopInvokedWithResult: (didPop, result) {
+      if (!didPop && widget.onExit != null) _confirmExit();
+    },
+    child: Scaffold(
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: (node, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.space) {
+            if (game.state == ShowState.ready) {
+              _start();
+            } else if (game.state == ShowState.paused) {
+              _resume();
+            } else {
+              _pause();
             }
-            return _portrait();
+            return KeyEventResult.handled;
           }
-          return SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final size = Size(constraints.maxWidth, constraints.maxHeight);
-                final g = StageGeometry(size), s = g.scale;
-                void raw(PointerEvent event, String phase) {
-                  game.recordInput({
-                    'event': 'raw',
-                    'phase': phase,
-                    'pointer': event.pointer,
-                    'deviceMicros': event.timeStamp.inMicroseconds,
-                    'screenX': event.position.dx,
-                    'screenY': event.position.dy,
-                    'x': event.localPosition.dx,
-                    'y': event.localPosition.dy,
-                    'gameX': event.localPosition.dx / s,
-                    'gameY': event.localPosition.dy / s,
-                    'scale': s,
-                    'dish': game.dishForPointer(event.pointer),
-                  });
-                }
+          return KeyEventResult.ignored;
+        },
+        child: LayoutBuilder(
+          builder: (context, outer) {
+            if (outer.maxWidth < outer.maxHeight) {
+              if (game.state == ShowState.playing ||
+                  game.state == ShowState.recovering) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _pause();
+                });
+              }
+              return _portrait();
+            }
+            return SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = Size(
+                    constraints.maxWidth,
+                    constraints.maxHeight,
+                  );
+                  final g = StageGeometry(size), s = g.scale;
+                  void raw(PointerEvent event, String phase) {
+                    game.recordInput({
+                      'event': 'raw',
+                      'phase': phase,
+                      'pointer': event.pointer,
+                      'deviceMicros': event.timeStamp.inMicroseconds,
+                      'screenX': event.position.dx,
+                      'screenY': event.position.dy,
+                      'x': event.localPosition.dx,
+                      'y': event.localPosition.dy,
+                      'gameX': event.localPosition.dx / s,
+                      'gameY': event.localPosition.dy / s,
+                      'scale': s,
+                      'dish': game.dishForPointer(event.pointer),
+                    });
+                  }
 
-                return Listener(
-                  key: const Key('input-surface'),
-                  onPointerDown: (e) => raw(e, 'down'),
-                  onPointerMove: (e) => raw(e, 'move'),
-                  onPointerUp: (e) => raw(e, 'up'),
-                  onPointerCancel: (e) => raw(e, 'cancel'),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const RepaintBoundary(
-                        child: Image(
-                          image: AssetImage('assets/renewal/circus_stage.png'),
-                          fit: BoxFit.cover,
-                          filterQuality: FilterQuality.medium,
-                        ),
-                      ),
-                      Listener(
-                        key: const Key('stage'),
-                        behavior: HitTestBehavior.opaque,
-                        onPointerDown: (event) {
-                          final id = g.hitTest(event.localPosition);
-                          game.recordInput({
-                            'event': 'stageDown',
-                            'pointer': event.pointer,
-                            'x': event.localPosition.dx,
-                            'y': event.localPosition.dy,
-                            'dish': id,
-                            'reason': id == null
-                                ? 'outside grip'
-                                : 'inside grip',
-                          });
-                          if (id != null) {
-                            game.pointerDown(
-                              event.pointer,
-                              id,
-                              x: event.localPosition.dx,
-                              y: event.localPosition.dy,
-                            );
-                          }
-                        },
-                        onPointerMove: (event) {
-                          game.pointerMoveTo(
-                            event.pointer,
-                            x: event.localPosition.dx,
-                            y: event.localPosition.dy,
-                            gameScale: s,
-                          );
-                        },
-                        onPointerUp: (event) => game.pointerUp(event.pointer),
-                        onPointerCancel: (event) =>
-                            game.pointerUp(event.pointer, cancelled: true),
-                        child: CustomPaint(
-                          painter: CircusPainter(
-                            game,
-                            monkeyImage: _monkeyImage,
+                  return Listener(
+                    key: const Key('input-surface'),
+                    onPointerDown: (e) => raw(e, 'down'),
+                    onPointerMove: (e) => raw(e, 'move'),
+                    onPointerUp: (e) => raw(e, 'up'),
+                    onPointerCancel: (e) => raw(e, 'cancel'),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const RepaintBoundary(
+                          child: Image(
+                            image: AssetImage(
+                              'assets/renewal/circus_stage.png',
+                            ),
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.medium,
                           ),
                         ),
-                      ),
-                      Positioned(
-                        top: 9 * s,
-                        left: 18 * s,
-                        right: 18 * s,
-                        child: _hud(s),
-                      ),
-                      Positioned(
-                        left: 12 * s,
-                        right: 12 * s,
-                        bottom: 7 * s,
-                        child: Row(
-                          children: [
-                            _roundButton(
-                              _muted
-                                  ? Icons.volume_off_rounded
-                                  : Icons.volume_up_rounded,
-                              _toggleSound,
-                              _muted ? '소리 켜기' : '소리 끄기',
-                              s,
+                        Listener(
+                          key: const Key('stage'),
+                          behavior: HitTestBehavior.opaque,
+                          onPointerDown: (event) {
+                            final id = g.hitTest(event.localPosition);
+                            game.recordInput({
+                              'event': 'stageDown',
+                              'pointer': event.pointer,
+                              'x': event.localPosition.dx,
+                              'y': event.localPosition.dy,
+                              'dish': id,
+                              'reason': id == null
+                                  ? 'outside grip'
+                                  : 'inside grip',
+                            });
+                            if (id != null) {
+                              game.pointerDown(
+                                event.pointer,
+                                id,
+                                x: event.localPosition.dx,
+                                y: event.localPosition.dy,
+                              );
+                            }
+                          },
+                          onPointerMove: (event) {
+                            game.pointerMoveTo(
+                              event.pointer,
+                              x: event.localPosition.dx,
+                              y: event.localPosition.dy,
+                              gameScale: s,
+                            );
+                          },
+                          onPointerUp: (event) => game.pointerUp(event.pointer),
+                          onPointerCancel: (event) =>
+                              game.pointerUp(event.pointer, cancelled: true),
+                          child: CustomPaint(
+                            painter: CircusPainter(
+                              game,
+                              monkeyImage: _monkeyImage,
                             ),
-                            Expanded(
-                              child: Center(
-                                child: _pill(
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 12 * s,
-                                      vertical: 4 * s,
-                                    ),
-                                    child: Text(
-                                      _hint(),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: circusInk,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13.5 * s,
-                                      ),
-                                    ),
-                                  ),
-                                  s,
-                                ),
-                              ),
-                            ),
-                            _roundButton(
-                              Icons.replay_rounded,
-                              _restart,
-                              '다시 시작',
-                              s,
-                            ),
-                            if (game.state != ShowState.ready) ...[
-                              SizedBox(width: 7 * s),
+                          ),
+                        ),
+                        Positioned(
+                          top: 9 * s,
+                          left: 18 * s,
+                          right: 18 * s,
+                          child: _hud(s),
+                        ),
+                        Positioned(
+                          left: 12 * s,
+                          right: 12 * s,
+                          bottom: 7 * s,
+                          child: Row(
+                            children: [
                               _roundButton(
-                                Icons.exit_to_app_rounded,
-                                _confirmExit,
-                                '공연 나가기',
+                                _muted
+                                    ? Icons.volume_off_rounded
+                                    : Icons.volume_up_rounded,
+                                _toggleSound,
+                                _muted ? '소리 켜기' : '소리 끄기',
                                 s,
                               ),
+                              Expanded(
+                                child: Center(
+                                  child: _pill(
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 12 * s,
+                                        vertical: 4 * s,
+                                      ),
+                                      child: Text(
+                                        _hint(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: circusInk,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13.5 * s,
+                                        ),
+                                      ),
+                                    ),
+                                    s,
+                                  ),
+                                ),
+                              ),
+                              _roundButton(
+                                Icons.replay_rounded,
+                                _restart,
+                                '다시 시작',
+                                s,
+                              ),
+                              if (game.state != ShowState.ready) ...[
+                                SizedBox(width: 7 * s),
+                                _roundButton(
+                                  Icons.exit_to_app_rounded,
+                                  _confirmExit,
+                                  '공연 나가기',
+                                  s,
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                      if (game.state == ShowState.ready ||
-                          game.state == ShowState.paused ||
-                          game.state == ShowState.gameOver)
-                        _overlay(s),
-                    ],
-                  ),
-                );
-              },
-            ),
-          );
-        },
+                        if (game.state == ShowState.ready ||
+                            game.state == ShowState.paused ||
+                            game.state == ShowState.gameOver)
+                          _overlay(s),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ),
     ),
   );

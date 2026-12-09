@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spingo/sound_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:spingo/renewal/monkey_voice_gate.dart';
 
 class AssetCache extends AudioCache {
   @override
@@ -16,6 +18,7 @@ void main() {
   final calls = <MethodCall>[];
   const codec = StandardMethodCodec();
   Completer<void>? blockContext;
+  double voiceTime = 0;
   Future<void> emit(String id, String event, {Object? value}) async {
     await messenger.handlePlatformMessage(
       'xyz.luan/audioplayers/events/$id',
@@ -25,6 +28,7 @@ void main() {
   }
 
   setUpAll(() {
+    SharedPreferences.setMockInitialValues({});
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     AudioCache.instance = AssetCache();
     messenger.setMockMethodCallHandler(
@@ -69,6 +73,9 @@ void main() {
     await SoundManager.stopBgm();
     if (SoundManager.isMuted) await SoundManager.toggleMute();
     calls.clear();
+    SoundManager.voiceGate = MonkeyVoiceGate();
+    voiceTime = 0;
+    SoundManager.voiceClockSeconds = () => voiceTime;
     SoundManager.traceAudio = true;
     SoundManager.audioTrace.clear();
   });
@@ -104,6 +111,7 @@ void main() {
         );
         await emit(monkey, 'audio.onComplete');
         await Future<void>.delayed(Duration.zero);
+        voiceTime += 13;
       }
       final methods = bgmCalls(id).map((c) => c.method).toList();
       expect(
@@ -156,6 +164,29 @@ void main() {
     expect(
       SoundManager.audioTrace.where((e) => e['action'] == 'monkeyPlay'),
       isEmpty,
+    );
+  });
+  test(
+    'immediate lifecycle cancellation before effect setup prevents late start',
+    () async {
+      final pending = SoundManager.playMonkeySfx();
+      SoundManager.invalidatePendingSfx();
+      await pending;
+      expect(
+        SoundManager.audioTrace.where((e) => e['action'] == 'monkeyPlay'),
+        isEmpty,
+      );
+    },
+  );
+  test('mute persists across settings restoration', () async {
+    await SoundManager.toggleMute();
+    expect(SoundManager.isMuted, true);
+    await SoundManager.restoreSettings();
+    expect(SoundManager.isMuted, true);
+    await SoundManager.toggleMute();
+    expect(
+      (await SharedPreferences.getInstance()).getBool('spingo_muted'),
+      false,
     );
   });
   test(

@@ -17,7 +17,7 @@ void runFor(
   }
 }
 
-CircusModel attacked() => CircusModel()
+CircusModel attacked() => CircusModel(naturalFrictionScale: 1)
   ..start()
   ..monkey = MonkeyPhase.shaking
   ..target = 2
@@ -25,7 +25,7 @@ CircusModel attacked() => CircusModel()
 
 void main() {
   test('starts with five identical normal dishes and stable identities', () {
-    final g = CircusModel()..start();
+    final g = CircusModel(naturalFrictionScale: 1)..start();
     expect(g.dishes.length, 5);
     expect(g.dishes.map((d) => d.kind), everyElement(DishKind.plate));
     expect(g.dishes.map((d) => d.omega), everyElement(15));
@@ -33,7 +33,7 @@ void main() {
   });
 
   test('low speed loses exactly one life even if all five stall together', () {
-    final g = CircusModel()..start();
+    final g = CircusModel(naturalFrictionScale: 1)..start();
     for (final dish in g.dishes) {
       dish.omega = 3;
     }
@@ -49,7 +49,7 @@ void main() {
   });
 
   test('over-speed must persist for one second before flying', () {
-    final g = CircusModel()..start();
+    final g = CircusModel(naturalFrictionScale: 1)..start();
     g.dishes[0].omega = 35;
     runFor(g, .8);
     expect(g.lives, 3);
@@ -60,7 +60,7 @@ void main() {
   });
 
   test('cooling down clears over-speed accumulation', () {
-    final g = CircusModel()..start();
+    final g = CircusModel(naturalFrictionScale: 1)..start();
     g.dishes[0].omega = 35;
     runFor(g, .7);
     g.dishes[0].omega = 20;
@@ -73,7 +73,7 @@ void main() {
 
   for (final initialLives in [3, 1]) {
     test('fly failure waits for crash sound with $initialLives lives', () {
-      final g = CircusModel()
+      final g = CircusModel(naturalFrictionScale: 1)
         ..start()
         ..lives = initialLives;
       g.dishes[0].omega = 35;
@@ -95,10 +95,10 @@ void main() {
   }
 
   test('swipe distance rather than event count determines boost', () {
-    final a = CircusModel()
+    final a = CircusModel(naturalFrictionScale: 1)
       ..start()
       ..pointerDown(1, 0);
-    final b = CircusModel()
+    final b = CircusModel(naturalFrictionScale: 1)
       ..start()
       ..pointerDown(1, 0);
     a.pointerMove(1, 300);
@@ -121,7 +121,7 @@ void main() {
   test(
     'time transforms the same five objects, without starting another round',
     () {
-      final g = CircusModel()..start();
+      final g = CircusModel(naturalFrictionScale: 1)..start();
       final original = List.of(g.dishes);
       runFor(g, 131, sustain: true);
       expect(g.transformations, 4);
@@ -137,7 +137,7 @@ void main() {
   test(
     'first interference starts after the second tray and before the last bowl',
     () {
-      final g = CircusModel()..start();
+      final g = CircusModel(naturalFrictionScale: 1)..start();
       runFor(g, 81, sustain: true);
       expect(g.dishes.map((d) => d.kind), [
         DishKind.tray,
@@ -157,7 +157,7 @@ void main() {
   );
 
   test('the slowing bowl gives a stronger, earlier visual warning', () {
-    final g = CircusModel()..start();
+    final g = CircusModel(naturalFrictionScale: 1)..start();
     final bowl = g.dishes[0]
       ..transform(DishKind.bowl)
       ..omega = 12;
@@ -178,7 +178,7 @@ void main() {
   });
 
   test('monkey warns and enters before shaking, without instant surprise', () {
-    final g = CircusModel()
+    final g = CircusModel(naturalFrictionScale: 1)
       ..start()
       ..nextMonkeyAt = 0;
     g.advance(.01);
@@ -276,7 +276,7 @@ void main() {
   });
 
   test('pause during failure resumes recovery, not active physics', () {
-    final g = CircusModel()..start();
+    final g = CircusModel(naturalFrictionScale: 1)..start();
     g.dishes[0].omega = 2;
     g.advance(.01);
     g.pause();
@@ -307,7 +307,8 @@ void main() {
   });
 
   test('physics are consistent across 30 and 120 Hz', () {
-    final a = CircusModel()..start(), b = CircusModel()..start();
+    final a = CircusModel(naturalFrictionScale: 1)..start(),
+        b = CircusModel(naturalFrictionScale: 1)..start();
     runFor(a, 8, dt: 1 / 30);
     runFor(b, 8);
     expect(a.dishes[0].omega, closeTo(b.dishes[0].omega, .0001));
