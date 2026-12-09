@@ -33,6 +33,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "play_games_project_id",
+            providers.gradleProperty("spingoPlayGamesProjectId").orElse("").get())
     }
 
     signingConfigs {
@@ -53,4 +55,8 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("com.google.android.gms:play-services-games-v2:22.1.0")
 }

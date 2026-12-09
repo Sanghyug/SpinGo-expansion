@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -40,6 +41,10 @@ class _CircusGamePageState extends State<CircusGamePage>
   final Map<int, int> _pointerDishes = {};
   bool _muted = false, _disposed = false;
   Future<void> _audioQueue = Future.value();
+  static const _leaderboard = MethodChannel('spingo/leaderboard');
+  bool _openingLeaderboard = false;
+  bool get _isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   void initState() {
@@ -78,24 +83,35 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   void _onEvent(ShowEvent event) {
+    if (event == ShowEvent.gameOver && _isAndroid) {
+      unawaited(_showLeaderboard(interactive: false));
+    }
     if (!widget.enableAudio) return;
     switch (event) {
       case ShowEvent.started:
-        _syncMusic(stopEffects: true);
+      case ShowEvent.respawned:
+        _syncMusic(stopEffects: true, force: true);
       case ShowEvent.fell:
-        unawaited(SoundManager.playSfxSafe('crash.wav', volume: .5));
-        unawaited(SoundManager.stopMonkeySfx(restartBgm: false));
       case ShowEvent.flew:
-        // One clip guarantees fly -> crash order and cancels as a unit on
-        // pause, mute or restart, without a delayed callback leaking sounds.
-        unawaited(
-          SoundManager.playSfxSafe('renewal_fly_crash.wav', volume: .5),
-        );
-        unawaited(SoundManager.stopMonkeySfx(restartBgm: false));
-      case ShowEvent.monkeyAttack:
-        unawaited(SoundManager.playMonkeySfx());
+        _queueAudio(() async {
+          await SoundManager.stopBgm();
+          await SoundManager.stopAllSfx();
+          if (!_disposed && game.state == ShowState.recovering) {
+            await SoundManager.playSfxSafe(
+              event == ShowEvent.flew ? 'renewal_fly_crash.wav' : 'crash.wav',
+              volume: .5,
+            );
+          }
+        });
+      case ShowEvent.monkeyExcited:
+      case ShowEvent.monkeyWarning:
+        _queueAudio(() async {
+          if (!_disposed && game.state == ShowState.playing) {
+            await SoundManager.playMonkeySfx();
+          }
+        });
       case ShowEvent.defended:
-        unawaited(SoundManager.stopMonkeySfx(restartBgm: false));
+        _queueAudio(() => SoundManager.stopMonkeySfx(restartBgm: false));
       case ShowEvent.gameOver:
         _syncMusic();
       default:
@@ -103,29 +119,83 @@ class _CircusGamePageState extends State<CircusGamePage>
     }
   }
 
-  void _syncMusic({bool stopEffects = false}) {
+  void _queueAudio(Future<void> Function() work) {
+    _audioQueue = _audioQueue.then((_) => work()).catchError((Object error) {
+      debugPrint('SpinGo audio: $error');
+    });
+  }
+
+  void _syncMusic({bool stopEffects = false, bool force = false}) {
     if (!widget.enableAudio) return;
-    _audioQueue = _audioQueue
-        .then((_) async {
-          if (stopEffects) await SoundManager.stopAllSfx();
-          if (_disposed ||
-              (game.state != ShowState.playing &&
-                  game.state != ShowState.recovering)) {
-            await SoundManager.stopBgm();
-            if (!_disposed && game.state == ShowState.gameOver) {
-              // Loading can delay playback slightly. Let the final crash tail
-              // finish even if the result card is already visible.
-              await SoundManager.stopMonkeySfx(restartBgm: false);
-            } else {
-              await SoundManager.stopAllSfx();
-            }
-          } else {
-            await SoundManager.requestMainLoop();
-          }
-        })
-        .catchError((Object error) {
-          debugPrint('SpinGo audio: $error');
-        });
+    _queueAudio(() async {
+      if (stopEffects) await SoundManager.stopAllSfx();
+      if (_disposed || game.state != ShowState.playing) {
+        await SoundManager.stopBgm();
+        if (_disposed || game.state != ShowState.gameOver) {
+          await SoundManager.stopAllSfx();
+        }
+      } else if (force) {
+        await SoundManager.forceMainLoop();
+      } else {
+        await SoundManager.requestMainLoop();
+      }
+    });
+  }
+
+  Future<void> _showLeaderboard({required bool interactive}) async {
+    if (_openingLeaderboard || game.state != ShowState.gameOver) return;
+    _openingLeaderboard = true;
+    try {
+      final opened = await _leaderboard.invokeMethod<bool>('show', {
+        'score': game.score,
+        'interactive': interactive,
+        'leaderboardId': const String.fromEnvironment('SPINGO_LEADERBOARD_ID'),
+      });
+      if (opened == true ||
+          !interactive ||
+          !mounted ||
+          game.state != ShowState.gameOver) {
+        return;
+      }
+      _leaderboardUnavailable();
+    } on PlatformException {
+      if (interactive && mounted && game.state == ShowState.gameOver) {
+        _leaderboardUnavailable();
+      }
+    } on MissingPluginException {
+      if (interactive && mounted && game.state == ShowState.gameOver) {
+        _leaderboardUnavailable();
+      }
+    } finally {
+      _openingLeaderboard = false;
+    }
+  }
+
+  void _leaderboardUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('점수판을 열 수 없어요. Play Games 로그인과 인터넷 연결을 확인해 주세요.'),
+      ),
+    );
+  }
+
+  void _cancelLeaderboard() {
+    if (_isAndroid && _openingLeaderboard) {
+      unawaited(
+        _leaderboard.invokeMethod<void>('cancel').catchError((Object error) {
+          debugPrint('SpinGo leaderboard: $error');
+        }),
+      );
+    }
+  }
+
+  void _exitShow() {
+    _cancelLeaderboard();
+    setState(() {
+      _clearPointers();
+      game.reset();
+    });
+    _syncMusic(stopEffects: true);
   }
 
   void _clearPointers() {
@@ -191,6 +261,35 @@ class _CircusGamePageState extends State<CircusGamePage>
     _syncMusic();
   }
 
+  Future<void> _confirmExit() async {
+    final running =
+        game.state == ShowState.playing || game.state == ShowState.recovering;
+    _pause();
+    final exit = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('공연을 나갈까요?'),
+        content: const Text('공연을 나가면 현재 기록은 저장되지 않아요.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('계속하기'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('나가기'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (exit == true) {
+      _exitShow();
+    } else if (running) {
+      _resume();
+    }
+  }
+
   Future<void> _toggleSound() async {
     if (!widget.enableAudio) {
       setState(() {
@@ -198,18 +297,21 @@ class _CircusGamePageState extends State<CircusGamePage>
       });
       return;
     }
-    await SoundManager.toggleMute();
-    if (SoundManager.isMuted) await SoundManager.stopAllSfx();
-    if (mounted) {
-      setState(() {
-        _muted = SoundManager.isMuted;
-      });
-    }
+    _queueAudio(() async {
+      await SoundManager.toggleMute();
+      if (SoundManager.isMuted) {
+        await SoundManager.stopAllSfx();
+      } else if (game.state == ShowState.playing) {
+        await SoundManager.requestMainLoop();
+      }
+      if (mounted) setState(() => _muted = SoundManager.isMuted);
+    });
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _cancelLeaderboard();
     _ticker.dispose();
     _clearPointers();
     WidgetsBinding.instance.removeObserver(this);
@@ -343,6 +445,15 @@ class _CircusGamePageState extends State<CircusGamePage>
                             '다시 시작',
                             s,
                           ),
+                          if (game.state != ShowState.ready) ...[
+                            SizedBox(width: 7 * s),
+                            _roundButton(
+                              Icons.exit_to_app_rounded,
+                              _confirmExit,
+                              '공연 나가기',
+                              s,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -362,10 +473,14 @@ class _CircusGamePageState extends State<CircusGamePage>
 
   String _hint() {
     if (game.state == ShowState.recovering) return game.notice;
-    if (game.attacking) return '${game.target + 1}번 막대를 꾹 눌러 원숭이를 막아요!';
+    if (game.attacking) {
+      return game.holdProgress > 0
+          ? '좋아요! 그대로 꾹 눌러요'
+          : '${game.target + 1}번 빛나는 구역을 움직이지 말고 꾹!';
+    }
     if (game.monkey == MonkeyPhase.warning ||
         game.monkey == MonkeyPhase.entering) {
-      return '원숭이가 신났어요! ${game.target + 1}번 막대를 지켜주세요';
+      return '원숭이가 와요! ${game.target + 1}번 빛나는 구역을 꾹 누를 준비!';
     }
     if (game.noticeTime > 0) return game.notice;
     return '막대를 흔들어 접시를 돌려라!';
@@ -553,7 +668,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                 if (ready) ...[
                   SizedBox(height: 11 * s),
                   Text(
-                    '막대를 흔들어 접시를 돌려라!\n너무 빨라도, 너무 느려도 안 돼요.\n원숭이가 난입하면 그 막대를 꾹!',
+                    '막대의 표시 구역을 잡고 흔들어요!\n너무 빨라도, 너무 느려도 안 돼요.\n원숭이가 난입하면 그 막대를 꾹!',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11.5 * s,
@@ -580,6 +695,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                         ? _start
                         : over
                         ? () {
+                            _cancelLeaderboard();
                             setState(() {
                               game.reset();
                               game.start();
@@ -599,6 +715,21 @@ class _CircusGamePageState extends State<CircusGamePage>
                     ),
                   ),
                 ),
+                if (!ready)
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      if (over && _isAndroid)
+                        TextButton(
+                          onPressed: () => _showLeaderboard(interactive: true),
+                          child: const Text('전체 점수판'),
+                        ),
+                      TextButton(
+                        onPressed: over ? _exitShow : _confirmExit,
+                        child: const Text('공연 나가기'),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

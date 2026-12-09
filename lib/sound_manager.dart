@@ -103,15 +103,18 @@ class SoundManager {
     try {
       await stopMonkeySfx(restartBgm: false);
 
-      _monkeyPlayer = AudioPlayer();
-      await _monkeyPlayer!.setReleaseMode(ReleaseMode.stop);
-      await _monkeyPlayer!.setVolume(0.8);
+      final player = AudioPlayer();
+      _monkeyPlayer = player;
+      await player.setReleaseMode(ReleaseMode.stop);
+      await player.setVolume(0.8);
 
-      _monkeyPlayer!.onPlayerComplete.listen((_) async {
-        await stopMonkeySfx(restartBgm: false);
+      player.onPlayerComplete.listen((_) {
+        if (identical(_monkeyPlayer, player)) {
+          stopMonkeySfx(restartBgm: false);
+        }
       });
 
-      await _monkeyPlayer!.play(AssetSource('audio/monkey_sound.mp3'));
+      await player.play(AssetSource('audio/monkey_sound.mp3'));
     } catch (e) {
       debugPrint('[SoundManager] Monkey SFX play failed: $e');
     }
@@ -119,10 +122,11 @@ class SoundManager {
 
   static Future<void> stopMonkeySfx({bool restartBgm = true}) async {
     try {
-      if (_monkeyPlayer != null) {
-        await _monkeyPlayer!.stop();
-        await _monkeyPlayer!.dispose();
-        _monkeyPlayer = null;
+      final player = _monkeyPlayer;
+      _monkeyPlayer = null;
+      if (player != null) {
+        await player.stop();
+        await player.dispose();
       }
     } catch (e) {
       debugPrint('[SoundManager] Monkey SFX stop failed: $e');

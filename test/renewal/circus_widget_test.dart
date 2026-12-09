@@ -28,7 +28,7 @@ void main() {
       final startOmega = game.dishes[2].omega;
       await tester.dragFrom(
         Offset(g.x(2), g.baseY - 70 * g.scale),
-        const Offset(80, 0),
+        Offset(g.grip(2).width * .4, 0),
       );
       await tester.pump();
       expect(game.dishes[2].omega, greaterThan(startOmega));
@@ -43,6 +43,41 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  test(
+    'touch region follows each pole height without covering its neighbor',
+    () {
+      final stage = StageGeometry(const Size(844, 390));
+      final low = stage.grip(0);
+      final high = stage.grip(1);
+      expect(high.top, lessThan(low.top));
+      expect(high.overlaps(low), isFalse);
+      expect(stage.hitTest(Offset(stage.x(0), high.top)), isNull);
+      expect(stage.hitTest(high.center), 1);
+    },
+  );
+
+  testWidgets('exit confirms before returning to the show start', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final game = CircusModel()..start();
+    await tester.pumpWidget(
+      MaterialApp(home: CircusGamePage(model: game, enableAudio: false)),
+    );
+    await tester.tap(find.byTooltip('공연 나가기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(game.state, ShowState.paused);
+    await tester.tap(find.widgetWithText(FilledButton, '나가기'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(game.state, ShowState.ready);
+    expect(find.text('공연 시작'), findsOneWidget);
+  });
 
   testWidgets('portrait prompts rotation without hidden running simulation', (
     tester,

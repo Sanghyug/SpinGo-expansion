@@ -44,6 +44,7 @@ void main() {
     runFor(g, 1.5);
     expect(g.state, ShowState.playing);
     expect(g.lives, 2);
+    expect(g.events.where((e) => e == ShowEvent.respawned), hasLength(1));
     expect(g.dishes.every((d) => !d.falling && d.omega > 14), isTrue);
   });
 
@@ -123,15 +124,50 @@ void main() {
       final g = CircusModel()..start();
       final original = List.of(g.dishes);
       runFor(g, 131, sustain: true);
-      expect(g.transformations, 5);
+      expect(g.transformations, 4);
       expect(g.dishes.length, 5);
       for (var i = 0; i < 5; i++) {
         expect(identical(g.dishes[i], original[i]), isTrue);
       }
-      expect(g.dishes.where((d) => d.kind == DishKind.bowl).length, 3);
+      expect(g.dishes.where((d) => d.kind == DishKind.bowl).length, 2);
       expect(g.dishes.where((d) => d.kind == DishKind.tray).length, 2);
     },
   );
+
+  test(
+    'first interference starts after the second tray and before the last bowl',
+    () {
+      final g = CircusModel()..start();
+      runFor(g, 81, sustain: true);
+      expect(g.dishes.map((d) => d.kind), [
+        DishKind.tray,
+        DishKind.plate,
+        DishKind.bowl,
+        DishKind.plate,
+        DishKind.tray,
+      ]);
+      expect(g.events, contains(ShowEvent.monkeyExcited));
+      expect(g.events, isNot(contains(ShowEvent.monkeyWarning)));
+      runFor(g, 16, sustain: true);
+      expect(g.monkey, MonkeyPhase.shaking);
+      expect(g.transformations, 3);
+      runFor(g, 19, sustain: true);
+      expect(g.transformations, 4);
+    },
+  );
+
+  test('the slowing bowl gives a stronger, earlier visual warning', () {
+    final g = CircusModel()..start();
+    final bowl = g.dishes[0]
+      ..transform(DishKind.bowl)
+      ..omega = 12;
+    final plate = g.dishes[1]..omega = 12;
+    runFor(g, .6);
+    expect(bowl.amplitude, greaterThan(.25));
+    expect(plate.amplitude, lessThan(.1));
+    expect(bowl.slow, isTrue);
+    expect(g.lives, 3);
+  });
 
   test('transformation preserves relative safe spin speed', () {
     final dish = CircusDish(0)..omega = 16.5;

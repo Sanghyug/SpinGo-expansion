@@ -15,11 +15,18 @@ class StageGeometry {
   double get radius => math.min(size.width * .073, size.height * .215);
   double x(int id) => size.width * (.15 + .175 * id);
   double topY(int id) => size.height * ([.405, .335, .40, .345, .405][id]);
-  double get hitWidth => math.min(size.width * .083, 61 * scale);
-  bool nearPole(Offset p, int id) =>
-      (p.dx - x(id)).abs() < hitWidth &&
-      p.dy >= topY(id) + 8 * scale &&
-      p.dy <= baseY + 18 * scale;
+  Rect grip(int id) {
+    final width = math.min(size.width * .14, 96 * scale);
+    final top = topY(id) + 9 * scale;
+    return Rect.fromLTRB(
+      x(id) - width / 2,
+      top,
+      x(id) + width / 2,
+      baseY - 7 * scale,
+    );
+  }
+
+  bool nearPole(Offset p, int id) => grip(id).contains(p);
   int? hitTest(Offset p) {
     for (var id = 0; id < 5; id++) {
       if (nearPole(p, id)) return id;
@@ -58,15 +65,34 @@ class CircusPainter extends CustomPainter {
     }
   }
 
+  double _poleShake(StageGeometry g, CircusDish dish) =>
+      model.attacking && model.target == dish.id && model.holdProgress == 0
+      ? math.sin(model.animationTime * 43) * 8 * g.scale
+      : math.sin(model.animationTime * 25) * dish.impulse * 5 * g.scale;
+
   void _drawPole(Canvas c, StageGeometry g, CircusDish dish) {
     final s = g.scale, x = g.x(dish.id), by = g.baseY;
     final attacked =
         model.target == dish.id &&
         model.monkey != MonkeyPhase.backstage &&
         model.monkey != MonkeyPhase.leaving;
-    final shake = model.attacking && attacked && model.holdProgress == 0
-        ? math.sin(model.animationTime * 43) * 8 * s
-        : math.sin(model.animationTime * 25) * dish.impulse * 5 * s;
+    final shake = _poleShake(g, dish);
+    final grip = RRect.fromRectAndRadius(
+      g.grip(dish.id),
+      Radius.circular(14 * s),
+    );
+    final glow = attacked ? const Color(0xFFFFDC70) : circusCream;
+    c.drawRRect(
+      grip,
+      Paint()..color = glow.withValues(alpha: attacked ? .33 : .10),
+    );
+    c.drawRRect(
+      grip,
+      Paint()
+        ..color = glow.withValues(alpha: attacked ? .95 : .44)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (attacked ? 3 : 1.4) * s,
+    );
     c.drawOval(
       Rect.fromCenter(
         center: Offset(x + 6 * s, by + 9 * s),
@@ -231,7 +257,7 @@ class CircusPainter extends CustomPainter {
 
   void _drawDish(Canvas c, StageGeometry g, CircusDish dish) {
     final s = g.scale, r = g.radius;
-    var x = g.x(dish.id), y = g.topY(dish.id);
+    var x = g.x(dish.id) + _poleShake(g, dish), y = g.topY(dish.id);
     var tilt = dish.tilt;
     if (model.failedDish == dish.id) {
       final t = model.recoveryTime;
@@ -244,9 +270,6 @@ class CircusPainter extends CustomPainter {
         y += 420 * s * t * t;
         tilt += t * 2;
       }
-    }
-    if (model.attacking && model.target == dish.id && model.holdProgress == 0) {
-      x += math.sin(model.animationTime * 43) * 8 * s;
     }
     c.save();
     c.translate(x, y);
@@ -264,6 +287,11 @@ class CircusPainter extends CustomPainter {
     final light = Color.lerp(color, Colors.white, .32)!;
     _stroke.strokeWidth = 2.5 * s;
     final depth = dish.kind == DishKind.bowl ? r * .65 : r * .34;
+    // Rotate around the point where the underside rests on the pole.
+    final underside = dish.kind == DishKind.tray
+        ? -r * .34 + r * .13 + 8 * s
+        : (12 * s - depth) / 4;
+    c.translate(0, -underside);
     if (dish.kind == DishKind.tray) {
       _tray(c, dish, r, s, color, dark, light);
     } else {
@@ -491,6 +519,24 @@ class CircusPainter extends CustomPainter {
     if (model.monkey == MonkeyPhase.entering ||
         model.monkey == MonkeyPhase.leaving) {
       pos -= Offset(0, math.sin(model.monkeyTime * 19).abs() * 10 * s);
+    }
+    if (model.monkey == MonkeyPhase.backstage && model.act >= 2) {
+      final running = model.act >= 3;
+      final pace = running ? 2.9 : 1.0;
+      final time = model.elapsed - (running ? 60 : 30);
+      final range = g.size.width * (running ? .83 : .28);
+      final travel = (1 - math.cos(time * pace)) / 2;
+      pos += Offset(
+        range * travel,
+        (g.baseY - home.dy - 10 * s) * math.min(1, time * 2),
+      );
+      pos -= Offset(
+        0,
+        math.sin(time * (running ? 13 : 8)).abs() * (running ? 24 : 5) * s,
+      );
+    }
+    if (model.monkey == MonkeyPhase.warning) {
+      pos -= Offset(0, math.sin(model.monkeyTime * 16).abs() * 16 * s);
     }
     if (model.attacking && model.holdProgress == 0) {
       pos += Offset(math.sin(model.animationTime * 43) * 5 * s, 0);

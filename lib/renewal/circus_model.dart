@@ -9,6 +9,8 @@ enum MonkeyPhase { backstage, warning, entering, shaking, leaving }
 enum ShowEvent {
   started,
   transformed,
+  respawned,
+  monkeyExcited,
   monkeyWarning,
   monkeyAttack,
   defended,
@@ -49,7 +51,7 @@ class CircusDish {
   DishPhysics get physics => DishPhysics.forKind(kind);
   double get speedFraction =>
       ((omega - 3) / (physics.maxOmega - 3)).clamp(0, 1);
-  bool get slow => omega < 9;
+  bool get slow => omega < (kind == DishKind.bowl ? 15 : 9);
   bool get hot => omega > physics.maxOmega - 5;
 
   void transform(DishKind next) {
@@ -75,7 +77,6 @@ class CircusDish {
 class _Contact {
   final int dish;
   double movement = 0, holdTime = 0;
-  bool inHoldRegion = true;
   _Contact(this.dish);
 }
 
@@ -92,22 +93,22 @@ class CircusModel {
   int target = -1, lives = 3, bonus = 0, transformations = 0;
   int? failedDish;
   double elapsed = 0, animationTime = 0, monkeyTime = 0;
-  double nextMonkeyAt = 42, recoveryTime = 0, holdProgress = 0;
+  double nextMonkeyAt = firstMonkeyAt, recoveryTime = 0, holdProgress = 0;
   double _swipeRemainder = 0;
   String notice = '';
   double noticeTime = 0;
 
+  static const firstMonkeyAt = 93.0;
   static const holdSeconds = .7;
   // Presentation only: let the 3.622 s fly -> crash clip finish before
   // respawning or entering the result screen.
   static const flyFailureSeconds = 3.8;
   static const fallFailureSeconds = 1.4;
-  static const transformAt = [30.0, 55.0, 80.0, 105.0, 130.0];
-  static const transformSlots = [2, 4, 0, 3, 1];
+  static const transformAt = [30.0, 55.0, 80.0, 115.0];
+  static const transformSlots = [2, 4, 0, 3];
   static const transformKinds = [
     DishKind.bowl,
     DishKind.tray,
-    DishKind.bowl,
     DishKind.tray,
     DishKind.bowl,
   ];
@@ -141,7 +142,7 @@ class CircusModel {
     monkey = MonkeyPhase.backstage;
     target = -1;
     monkeyTime = 0;
-    nextMonkeyAt = 42;
+    nextMonkeyAt = firstMonkeyAt;
     recoveryTime = 0;
     failedDish = null;
     notice = '';
@@ -175,8 +176,14 @@ class CircusModel {
     }
     final amount = distance.abs();
     contact.movement += amount;
-    contact.inHoldRegion = inHoldRegion;
-    if (contact.movement > 12 || !inHoldRegion) contact.holdTime = 0;
+    if (!inHoldRegion) {
+      pointerUp(pointer);
+      return;
+    }
+    if (contact.movement > 12) {
+      contact.holdTime = 0;
+      _updateHoldProgress();
+    }
     if (attacking && contact.dish == target) return;
     final dish = dishes[contact.dish];
     dish.omega = math.min(
@@ -227,11 +234,14 @@ class CircusModel {
           }
           failedDish = null;
           state = ShowState.playing;
+          events.add(ShowEvent.respawned);
         }
       }
       return;
     }
+    final previousAct = act;
     elapsed += dt;
+    if (previousAct < 3 && act >= 3) events.add(ShowEvent.monkeyExcited);
     noticeTime = math.max(0, noticeTime - dt);
     if (transformations < transformAt.length &&
         elapsed >= transformAt[transformations]) {
@@ -264,9 +274,12 @@ class CircusModel {
         return;
       }
       dish.angle = (dish.angle + dish.omega * dt) % (2 * math.pi);
+      final bowl = dish.kind == DishKind.bowl;
       final targetAmp =
-          (1 - (dish.omega - 3) / 9).clamp(0, 1) * physics.maxTilt;
-      dish.amplitude += (targetAmp - dish.amplitude) * math.min(1, dt * 2);
+          (1 - (dish.omega - 3) / (bowl ? 14 : 9)).clamp(0, 1) *
+          (bowl ? 1.05 : physics.maxTilt);
+      dish.amplitude +=
+          (targetAmp - dish.amplitude) * math.min(1, dt * (bowl ? 4 : 2));
       dish.phase += (.5 + dish.omega * .3) * dt;
       dish.tilt = math.sin(dish.phase) * dish.amplitude;
       if (dish.omega >= physics.maxOmega - .5 && dish.tilt.abs() < .1) {
@@ -307,9 +320,7 @@ class CircusModel {
         }
       case MonkeyPhase.shaking:
         for (final contact in _contacts.values) {
-          if (contact.dish == target &&
-              contact.movement <= 12 &&
-              contact.inHoldRegion) {
+          if (contact.dish == target && contact.movement <= 12) {
             contact.holdTime += dt;
           } else {
             contact.holdTime = 0;
@@ -340,9 +351,7 @@ class CircusModel {
     holdProgress = 0;
     if (!attacking) return;
     for (final contact in _contacts.values) {
-      if (contact.dish == target &&
-          contact.movement <= 12 &&
-          contact.inHoldRegion) {
+      if (contact.dish == target && contact.movement <= 12) {
         holdProgress = math.max(
           holdProgress,
           (contact.holdTime / holdSeconds).clamp(0, 1),
