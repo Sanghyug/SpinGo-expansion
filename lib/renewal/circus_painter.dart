@@ -16,13 +16,10 @@ class StageGeometry {
   double x(int id) => size.width * (.15 + .175 * id);
   double topY(int id) => size.height * ([.405, .335, .40, .345, .405][id]);
   Rect grip(int id) {
-    final width = math.min(size.width * .14, 96 * scale);
-    final top = topY(id) + 9 * scale;
-    return Rect.fromLTRB(
-      x(id) - width / 2,
-      top,
-      x(id) + width / 2,
-      baseY - 7 * scale,
+    return Rect.fromCenter(
+      center: Offset(x(id), (baseY - 7 * scale + topY(id)) / 2),
+      width: math.min(56, size.width * .16),
+      height: 64,
     );
   }
 
@@ -63,12 +60,36 @@ class CircusPainter extends CustomPainter {
     for (final dish in model.dishes) {
       _drawDish(canvas, g, dish);
     }
+    if (model.traceInput) {
+      final paths = <int, Offset>{};
+      for (final event in model.inputTrace) {
+        final pointer = event['pointer'];
+        if (pointer is! int) continue;
+        if (event['event'] == 'up' || event['event'] == 'cancel') {
+          paths.remove(pointer);
+        } else if (event['x'] is double && event['y'] is double) {
+          final point = Offset(event['x'] as double, event['y'] as double);
+          final previous = paths[pointer];
+          if (previous != null) {
+            canvas.drawLine(
+              previous,
+              point,
+              Paint()
+                ..color = Colors.cyanAccent
+                ..strokeWidth = 2,
+            );
+          }
+          canvas.drawCircle(point, 3, Paint()..color = Colors.cyanAccent);
+          paths[pointer] = point;
+        }
+      }
+    }
   }
 
   double _poleShake(StageGeometry g, CircusDish dish) =>
       model.attacking && model.target == dish.id && model.holdProgress == 0
       ? math.sin(model.animationTime * 43) * 8 * g.scale
-      : math.sin(model.animationTime * 25) * dish.impulse * 5 * g.scale;
+      : dish.rodOffset * g.scale;
 
   void _drawPole(Canvas c, StageGeometry g, CircusDish dish) {
     final s = g.scale, x = g.x(dish.id), by = g.baseY;
@@ -81,15 +102,33 @@ class CircusPainter extends CustomPainter {
       g.grip(dish.id),
       Radius.circular(14 * s),
     );
-    final glow = attacked ? const Color(0xFFFFDC70) : circusCream;
+    final grabbed = model.isGrabbed(dish.id);
+    final glow = grabbed
+        ? const Color(0xFFBDE9A2)
+        : attacked
+        ? const Color(0xFFFFDC70)
+        : circusCream;
     c.drawRRect(
       grip,
-      Paint()..color = glow.withValues(alpha: attacked ? .33 : .10),
+      Paint()
+        ..color = glow.withValues(
+          alpha: grabbed
+              ? .38
+              : attacked
+              ? .33
+              : .10,
+        ),
     );
     c.drawRRect(
       grip,
       Paint()
-        ..color = glow.withValues(alpha: attacked ? .95 : .44)
+        ..color = glow.withValues(
+          alpha: grabbed
+              ? 1
+              : attacked
+              ? .95
+              : .44,
+        )
         ..style = PaintingStyle.stroke
         ..strokeWidth = (attacked ? 3 : 1.4) * s,
     );
@@ -162,7 +201,7 @@ class CircusPainter extends CustomPainter {
     );
     c.drawLine(
       Offset(x + 1 * s, by - 34 * s),
-      Offset(x + 1 * s, g.topY(dish.id) + 8 * s),
+      Offset(x + shake + 1 * s, g.topY(dish.id) + 8 * s),
       Paint()
         ..color = const Color(0xFFFFE4A3).withValues(alpha: .6)
         ..strokeWidth = 1.3 * s,
@@ -209,7 +248,7 @@ class CircusPainter extends CustomPainter {
       circusInk.withValues(alpha: .8),
     );
     if (model.attacking && attacked) {
-      final center = Offset(x, by - 75 * s);
+      final center = g.grip(dish.id).center;
       c.drawCircle(
         center,
         21 * s,
@@ -231,7 +270,7 @@ class CircusPainter extends CustomPainter {
     } else if (model.state == ShowState.playing &&
         model.elapsed < 5 &&
         dish.id == 2) {
-      final y = by - 65 * s;
+      final y = g.grip(dish.id).center.dy;
       final p = Paint()
         ..color = circusCream
         ..strokeWidth = 5 * s

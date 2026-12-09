@@ -44,6 +44,7 @@ class CircusDish {
   DishKind kind = DishKind.plate;
   double omega = 15, angle = 0, phase = 0, tilt = 0, amplitude = 0;
   double flatTime = 0, morphTime = 0, impulse = 0;
+  double rodOffset = 0;
   bool falling = false, flying = false;
   CircusDish(this.id) {
     phase = id * 1.37;
@@ -71,12 +72,14 @@ class CircusDish {
     falling = false;
     flying = false;
     impulse = 0;
+    rodOffset = 0;
   }
 }
 
 class _Contact {
   final int dish;
-  double movement = 0, holdTime = 0;
+  double movement = 0, holdTime = 0, displacement = 0;
+  bool swiping = false, inHoldRegion = true;
   _Contact(this.dish);
 }
 
@@ -87,6 +90,17 @@ class CircusModel {
   final List<CircusDish> dishes = List.generate(5, CircusDish.new);
   final Map<int, _Contact> _contacts = {};
   final List<ShowEvent> events = [];
+  // Opt-in, bounded diagnostics; no logging or debug graphics by default.
+  bool traceInput = const bool.fromEnvironment('SPINGO_INPUT_TRACE');
+  final List<Map<String, Object?>> inputTrace = [];
+  void recordInput(Map<String, Object?> entry) {
+    if (!traceInput) return;
+    if (inputTrace.length >= 256) inputTrace.removeAt(0);
+    inputTrace.add({'time': animationTime, ...entry});
+  }
+
+  bool isGrabbed(int dish) => _contacts.values.any((c) => c.dish == dish);
+
   ShowState state = ShowState.ready;
   ShowState _beforePause = ShowState.playing;
   MonkeyPhase monkey = MonkeyPhase.backstage;
@@ -167,6 +181,7 @@ class CircusModel {
   void pointerDown(int pointer, int dish) {
     if (state != ShowState.playing || dish < 0 || dish >= dishes.length) return;
     _contacts[pointer] = _Contact(dish);
+    recordInput({'event': 'selected', 'pointer': pointer, 'dish': dish});
   }
 
   void pointerMove(int pointer, double distance, {bool inHoldRegion = true}) {
@@ -174,23 +189,68 @@ class CircusModel {
     if (state != ShowState.playing || contact == null || !distance.isFinite) {
       return;
     }
-    final amount = distance.abs();
-    contact.movement += amount;
-    if (!inHoldRegion) {
-      pointerUp(pointer);
-      return;
+    contact.inHoldRegion = inHoldRegion;
+    contact.displacement += distance;
+    // A 6-unit directional dead zone rejects stationary jitter. Once crossed,
+    // preserve path length including reversals, independent of event frequency.
+    double amount;
+    if (!contact.swiping) {
+      if (contact.displacement.abs() < 6) {
+        recordInput({
+          'event': 'candidate',
+          'pointer': pointer,
+          'dish': contact.dish,
+          'reason': 'below directional slop',
+        });
+        _updateHoldProgress();
+        return;
+      }
+      contact.swiping = true;
+      amount = contact.displacement.abs();
+    } else {
+      amount = distance.abs();
     }
+    contact.movement += amount;
     if (contact.movement > 12) {
       contact.holdTime = 0;
       _updateHoldProgress();
     }
-    if (attacking && contact.dish == target) return;
+    if (attacking && contact.dish == target) {
+      recordInput({
+        'event': 'rejected',
+        'pointer': pointer,
+        'dish': contact.dish,
+        'reason': 'monkey target requires hold',
+      });
+      return;
+    }
     final dish = dishes[contact.dish];
+    final before = dish.omega;
     dish.omega = math.min(
       50,
       dish.omega + amount * .02 * dish.physics.boostFactor,
     );
-    dish.impulse = math.min(1, dish.impulse + amount / 100);
+    final boost = dish.omega - before;
+    if (boost > 0) {
+      dish.impulse = math.min(1, dish.impulse + amount / 100);
+      dish.rodOffset =
+          (distance.sign *
+                  math.min(
+                    24,
+                    math.max(8, amount * .65 + dish.rodOffset.abs() * .5),
+                  ))
+              .clamp(-24.0, 24.0);
+    }
+    recordInput({
+      'event': 'applied',
+      'pointer': pointer,
+      'dish': contact.dish,
+      'distance': amount,
+      'boost': boost,
+      'before': before,
+      'after': dish.omega,
+      'rodOffset': dish.rodOffset,
+    });
     _swipeRemainder += amount;
     if (_swipeRemainder >= 120) {
       bonus += (_swipeRemainder ~/ 120) * 10;
@@ -269,6 +329,7 @@ class CircusModel {
       dish.omega -= physics.friction * frictionMultiplier * dt;
       dish.morphTime = math.max(0, dish.morphTime - dt);
       dish.impulse = math.max(0, dish.impulse - dt * 3);
+      dish.rodOffset *= math.exp(-dt * 20);
       if (dish.omega <= 3) {
         _fail(dish, false);
         return;
@@ -320,7 +381,9 @@ class CircusModel {
         }
       case MonkeyPhase.shaking:
         for (final contact in _contacts.values) {
-          if (contact.dish == target && contact.movement <= 12) {
+          if (contact.dish == target &&
+              contact.movement <= 12 &&
+              contact.inHoldRegion) {
             contact.holdTime += dt;
           } else {
             contact.holdTime = 0;
@@ -351,7 +414,9 @@ class CircusModel {
     holdProgress = 0;
     if (!attacking) return;
     for (final contact in _contacts.values) {
-      if (contact.dish == target && contact.movement <= 12) {
+      if (contact.dish == target &&
+          contact.movement <= 12 &&
+          contact.inHoldRegion) {
         holdProgress = math.max(
           holdProgress,
           (contact.holdTime / holdSeconds).clamp(0, 1),

@@ -369,6 +369,16 @@ class _CircusGamePageState extends State<CircusGamePage>
                       behavior: HitTestBehavior.opaque,
                       onPointerDown: (event) {
                         final id = g.hitTest(event.localPosition);
+                        game.recordInput({
+                          'event': 'down',
+                          'pointer': event.pointer,
+                          'screen': event.position.toString(),
+                          'local': event.localPosition.toString(),
+                          'x': event.localPosition.dx,
+                          'y': event.localPosition.dy,
+                          'dish': id,
+                          'reason': id == null ? 'outside grip' : 'inside grip',
+                        });
                         if (id != null) {
                           _pointerDishes[event.pointer] = id;
                           game.pointerDown(event.pointer, id);
@@ -376,19 +386,37 @@ class _CircusGamePageState extends State<CircusGamePage>
                       },
                       onPointerMove: (event) {
                         final id = _pointerDishes[event.pointer];
+                        game.recordInput({
+                          'event': 'move',
+                          'pointer': event.pointer,
+                          'screen': event.position.toString(),
+                          'local': event.localPosition.toString(),
+                          'x': event.localPosition.dx,
+                          'y': event.localPosition.dy,
+                          'gameDx': event.delta.dx / s,
+                          'dish': id,
+                        });
                         if (id != null) {
                           game.pointerMove(
                             event.pointer,
-                            event.delta.distance / s,
+                            event.delta.dx / s,
                             inHoldRegion: g.nearPole(event.localPosition, id),
                           );
                         }
                       },
                       onPointerUp: (event) {
+                        game.recordInput({
+                          'event': 'up',
+                          'pointer': event.pointer,
+                        });
                         _pointerDishes.remove(event.pointer);
                         game.pointerUp(event.pointer);
                       },
                       onPointerCancel: (event) {
+                        game.recordInput({
+                          'event': 'cancel',
+                          'pointer': event.pointer,
+                        });
                         _pointerDishes.remove(event.pointer);
                         game.pointerUp(event.pointer);
                       },

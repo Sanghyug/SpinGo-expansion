@@ -26,10 +26,7 @@ void main() {
       expect(game.dishes.length, 5);
       final g = StageGeometry(size);
       final startOmega = game.dishes[2].omega;
-      await tester.dragFrom(
-        Offset(g.x(2), g.baseY - 70 * g.scale),
-        Offset(g.grip(2).width * .4, 0),
-      );
+      await tester.dragFrom(g.grip(2).center, Offset(g.grip(2).width * .4, 0));
       await tester.pump();
       expect(game.dishes[2].omega, greaterThan(startOmega));
       await tester.tap(find.byKey(const Key('pause')));
@@ -113,9 +110,7 @@ void main() {
       MaterialApp(home: CircusGamePage(model: game, enableAudio: false)),
     );
     final g = StageGeometry(size);
-    final finger = await tester.startGesture(
-      Offset(g.x(2), g.baseY - 70 * g.scale),
-    );
+    final finger = await tester.startGesture(g.grip(2).center);
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 80));
     }
