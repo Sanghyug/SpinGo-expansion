@@ -1,7 +1,7 @@
 // lib/sound_manager.dart
+import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/widgets.dart';
 
 /// 게임 전역 사운드 매니저 (audioplayers ^6.x)
@@ -11,23 +11,77 @@ class SoundManager {
   static bool _muted = false;
 
   static bool get isMuted => _muted;
+  static int _bgmEpoch = 0, _sfxEpoch = 0, _monkeyEpoch = 0;
+  static Future<void>? _bgmContext;
+  static StreamSubscription<void>? _monkeyComplete;
+  static bool traceAudio = const bool.fromEnvironment('SPINGO_AUDIO_TRACE');
+  static final List<Map<String, Object?>> audioTrace = [];
+  static void Function(Map<String, Object?>)? traceSink;
+  static void recordAudio(
+    String action, [
+    Map<String, Object?> details = const {},
+  ]) {
+    if (!traceAudio) return;
+    final entry = <String, Object?>{
+      'wallMicros': DateTime.now().microsecondsSinceEpoch,
+      'action': action,
+      'bgmState': _bgm.state.name,
+      'muted': _muted,
+      'bgmId': _bgm.playerId,
+      ...details,
+    };
+    if (audioTrace.length >= 256) audioTrace.removeAt(0);
+    audioTrace.add(entry);
+    traceSink?.call(entry);
+  }
+
+  static Future<Map<String, Object?>> snapshot() async => {
+    'bgmId': _bgm.playerId,
+    'bgm': _bgm.state.name,
+    'positionMs': (await _bgm.getCurrentPosition())?.inMilliseconds,
+    'muted': _muted,
+    'monkey': _monkeyPlayer?.state.name,
+  };
+  // Only BGM requests audio focus. SFX mix into the same app without taking it.
+  static final _musicContext = AudioContext(
+    android: const AudioContextAndroid(
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.gain,
+    ),
+  );
+  static final _effectContext = AudioContext(
+    android: const AudioContextAndroid(
+      usageType: AndroidUsageType.game,
+      contentType: AndroidContentType.sonification,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+  );
+  static void invalidatePendingSfx() {
+    _sfxEpoch++;
+    _monkeyEpoch++;
+  }
 
   static Future<void> _initOnce() async {
+    await (_bgmContext ??= _bgm.setAudioContext(_musicContext));
     await _bgm.setReleaseMode(ReleaseMode.loop);
     await _bgm.setVolume(_muted ? 0.0 : 1.0);
   }
 
   /// 내부 공통: 주어진 파일을 루프로 "확실히" 재생
   static Future<void> _startLoop(String file, {bool force = false}) async {
+    final epoch = ++_bgmEpoch;
     await _initOnce();
+    if (epoch != _bgmEpoch) return;
 
     // 1. 현재 재생 중인 BGM과 같고, 실제로 재생 중이라면 건너뜀 (끊김 방지)
     if (!force && _currentBgm == file && _bgm.state == PlayerState.playing) {
+      recordAudio('bgmReuse', {'file': file});
       return;
     }
 
     // 2. 다른 곡이거나 멈춰있다면 정지 후 재설정
     await _bgm.stop();
+    if (epoch != _bgmEpoch) return;
     _currentBgm = file;
 
     await _bgm.setReleaseMode(ReleaseMode.loop);
@@ -35,6 +89,8 @@ class SoundManager {
 
     // ▼▼▼ [핵심 수정] resume() 대신 play() 사용! ▼▼▼
     // play()는 소스 설정과 재생을 동시에 처리하며, 멈춘 상태에서도 확실하게 시작합니다.
+    if (epoch != _bgmEpoch) return;
+    recordAudio('bgmPlay', {'file': file, 'force': force});
     await _bgm.play(AssetSource('audio/$file'));
   }
 
@@ -47,15 +103,19 @@ class SoundManager {
   static Future<void> forceWelcomeLoop() =>
       _startLoop('welcome.mp3', force: true);
 
-  static Future<void> stopBgm() async {
+  static Future<void> stopBgm({String reason = 'show state'}) async {
+    _bgmEpoch++;
+    recordAudio('bgmStop', {'reason': reason});
     await _bgm.stop();
   }
 
   static Future<void> toggleMute() async {
     _muted = !_muted;
+    if (_muted) invalidatePendingSfx();
+    recordAudio('mute', {'value': _muted});
     await _bgm.setVolume(_muted ? 0.0 : 1.0);
+    if (_muted) await stopAllSfx();
   }
-
 
   static final List<AudioPlayer> _sfxPlayers = [];
   static AudioPlayer? _monkeyPlayer;
@@ -63,18 +123,23 @@ class SoundManager {
   static Future<void> playSfxSafe(String file, {double volume = 1.0}) async {
     if (_muted) return;
 
+    final epoch = _sfxEpoch;
     try {
       final p = AudioPlayer();
       _sfxPlayers.add(p);
 
+      await p.setAudioContext(_effectContext);
+      if (epoch != _sfxEpoch || _muted) return;
       await p.setReleaseMode(ReleaseMode.release);
       await p.setVolume(volume.clamp(0.0, 1.0));
 
       p.onPlayerComplete.listen((_) async {
-        await p.dispose();
-        _sfxPlayers.remove(p);
+        recordAudio('sfxComplete', {'file': file});
+        if (_sfxPlayers.remove(p)) await p.dispose();
       });
 
+      if (epoch != _sfxEpoch || _muted) return;
+      recordAudio('sfxPlay', {'file': file, 'player': p.playerId});
       await p.play(AssetSource('audio/$file'));
     } catch (e) {
       debugPrint('[SoundManager] SFX play failed: $file / $e');
@@ -99,45 +164,54 @@ class SoundManager {
 
   static Future<void> playMonkeySfx() async {
     if (_muted) return;
-
+    await stopMonkeySfx();
+    final epoch = _monkeyEpoch;
+    final player = AudioPlayer();
+    _monkeyPlayer = player;
+    bool current() =>
+        !_muted && epoch == _monkeyEpoch && identical(_monkeyPlayer, player);
     try {
-      await stopMonkeySfx(restartBgm: false);
-
-      final player = AudioPlayer();
-      _monkeyPlayer = player;
+      await player.setAudioContext(_effectContext);
+      if (!current()) return;
       await player.setReleaseMode(ReleaseMode.stop);
-      await player.setVolume(0.8);
-
-      player.onPlayerComplete.listen((_) {
-        if (identical(_monkeyPlayer, player)) {
-          stopMonkeySfx(restartBgm: false);
-        }
+      await player.setVolume(.8);
+      if (!current()) return;
+      _monkeyComplete = player.onPlayerComplete.listen((_) {
+        recordAudio('monkeyComplete', {'player': player.playerId});
+        if (current()) unawaited(stopMonkeySfx());
       });
-
+      recordAudio('monkeyPlay', {'player': player.playerId, 'focus': 'none'});
       await player.play(AssetSource('audio/monkey_sound.mp3'));
     } catch (e) {
       debugPrint('[SoundManager] Monkey SFX play failed: $e');
+    } finally {
+      if (!current() && identical(_monkeyPlayer, player)) {
+        await stopMonkeySfx();
+      }
     }
   }
 
-  static Future<void> stopMonkeySfx({bool restartBgm = true}) async {
+  // Keep the named argument source-compatible for legacy callers. Music is now
+  // owned exclusively by show lifecycle, never by an effect's completion.
+  static Future<void> stopMonkeySfx({bool restartBgm = false}) async {
+    _monkeyEpoch++;
+    final player = _monkeyPlayer;
+    final subscription = _monkeyComplete;
+    _monkeyPlayer = null;
+    _monkeyComplete = null;
+    await subscription?.cancel();
+    if (player == null) return;
+    recordAudio('monkeyStop', {'player': player.playerId});
     try {
-      final player = _monkeyPlayer;
-      _monkeyPlayer = null;
-      if (player != null) {
-        await player.stop();
-        await player.dispose();
-      }
+      await player.stop();
+      await player.dispose();
     } catch (e) {
       debugPrint('[SoundManager] Monkey SFX stop failed: $e');
-    }
-
-    if (restartBgm && !_muted) {
-      forceMainLoop();
     }
   }
 
   static Future<void> stopAllSfx({bool stopMonkey = true}) async {
+    _sfxEpoch++;
     if (stopMonkey) {
       await stopMonkeySfx(restartBgm: false);
     }
@@ -156,7 +230,8 @@ class SoundManager {
   }
 
   /// 효과음 1회 재생(폴백): primary 없으면 fallback 시도, 그것도 없으면 무음
-  static Future<void> playSfxWithFallback(String primary, {
+  static Future<void> playSfxWithFallback(
+    String primary, {
     String? fallback,
     double volume = 1.0,
   }) async {
@@ -170,16 +245,14 @@ class SoundManager {
         return playSfxSafe(fallback, volume: volume);
       }
     }
-    debugPrint('[SoundManager] SFX not found: $primary'
-        '${fallback != null ? ' (and fallback: $fallback)' : ''}. Silenced.');
+    debugPrint(
+      '[SoundManager] SFX not found: $primary'
+      '${fallback != null ? ' (and fallback: $fallback)' : ''}. Silenced.',
+    );
   }
 
-  static Future<void> playSfx(String file, {double volume = 1.0}) async {
-    final p = AudioPlayer();
-    await p.setReleaseMode(ReleaseMode.stop);
-    await p.setVolume(_muted ? 0.0 : volume.clamp(0.0, 1.0));
-    await p.play(AssetSource('audio/$file'));
-  }
+  static Future<void> playSfx(String file, {double volume = 1.0}) =>
+      playSfxSafe(file, volume: volume);
 }
 
 class SoundLifecycleObserver with WidgetsBindingObserver {

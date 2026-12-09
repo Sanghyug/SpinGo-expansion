@@ -1,0 +1,8 @@
+{
+  "lib/renewal/circus_painter.dart Rect grip(int id)": true,
+  "lib/renewal/circus_painter.dart double _poleShake": true,
+  "lib/renewal/circus_painter.dart void _bowlStripes": true,
+  "lib/renewal/circus_model.dart void pointerDown": true,
+  "lib/renewal/circus_model.dart void _updateMonkey": true,
+  "lib/renewal/circus_model.dart class DishPhysics": true
+}

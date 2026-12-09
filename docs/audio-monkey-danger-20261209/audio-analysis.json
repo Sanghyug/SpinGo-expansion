@@ -1,0 +1,758 @@
+{
+  "baselinePositionSamples": [
+    {
+      "t": 3.001,
+      "bgm": "playing",
+      "positionMs": 1992,
+      "muted": false,
+      "monkey": "playing"
+    },
+    {
+      "t": 19.001,
+      "bgm": "playing",
+      "positionMs": 1992,
+      "muted": false,
+      "monkey": null
+    }
+  ],
+  "afterSamples": 224,
+  "bgmOffsetInRecording": -1.1496875000000006,
+  "sourceSignatures": [
+    {
+      "episode": 1,
+      "bgmSourceSecond": 4,
+      "bgm": {
+        "time": 2.8503125,
+        "correlation": 0.5873217566875495
+      },
+      "monkey": {
+        "time": 3.0843125,
+        "correlation": 0.6987620503280887
+      }
+    },
+    {
+      "episode": 2,
+      "bgmSourceSecond": 16,
+      "bgm": {
+        "time": 14.8503125,
+        "correlation": 0.5864479299101132
+      },
+      "monkey": {
+        "time": 15.1173125,
+        "correlation": 0.7304221699201878
+      }
+    },
+    {
+      "episode": 3,
+      "bgmSourceSecond": 28,
+      "bgm": {
+        "time": 26.8503125,
+        "correlation": 0.6712509480247972
+      },
+      "monkey": {
+        "time": 27.1293125,
+        "correlation": 0.7294430705415399
+      }
+    }
+  ],
+  "continuousSectionStalls": [],
+  "beforeRms": [
+    0.03376295825312976,
+    0.07838461076560552,
+    0.1011307760748368,
+    0.11661367300650116,
+    0.11536980342976914,
+    0.08424289715936664,
+    0.08139295674550683,
+    0.06901244144577953,
+    0.08198545678190211,
+    0.06923347285242344,
+    0.058113268929734244,
+    0.06643327800792743,
+    0.07236409914216353,
+    0.03482805084335979,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "afterRms": [
+    0.08159822672328484,
+    0.15913354895324927,
+    0.12036018305581048,
+    0.12014433782518116,
+    0.12520463491935357,
+    0.13262863488008303,
+    0.1309316573498149,
+    0.10402596339336911,
+    0.10309671818292548,
+    0.12893072325968416,
+    0.08794006181803588,
+    0.09142697106238414,
+    0.13598668080939919,
+    0.151611800336064,
+    0.11192928083102728,
+    0.1174983408238427,
+    0.13060557180208493,
+    0.11345241014045296,
+    0.11416141245559132,
+    0.12028059612242213,
+    0.1260276270492539,
+    0.11724080575663307,
+    0.09018740598279638,
+    0.10010647821221177,
+    0.13737521552129456,
+    0.16011150418852127,
+    0.11963537188277093,
+    0.11996242948333954,
+    0.11359022110000047,
+    0.11197408519273838,
+    0.11288373146621175,
+    0.11033411493004523,
+    0.0963249981984757,
+    0.11855719457201389,
+    0.11277158880234917,
+    0.11092780095141097,
+    0.08619460343949459,
+    0.13423381112328633,
+    0.17138506182065957,
+    0.05322825447768261,
+    0.04846243596576653,
+    0.08232974242761917,
+    0.12514388872231352,
+    0.050205833466222156,
+    0.0,
+    0.07582979177960078,
+    0.07756998637391128,
+    0.12490699305248217,
+    0.051238540403555806,
+    0.0,
+    0.0900613247651701,
+    0.10876245314858314,
+    0.10757431934265949,
+    0.024326936051013284,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "audioActions": [
+    {
+      "wallMicros": 1796826429784466,
+      "action": "showEvent",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "started",
+      "state": "playing"
+    },
+    {
+      "wallMicros": 1796826429784981,
+      "action": "showSync",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "state": "playing",
+      "disposed": false
+    },
+    {
+      "wallMicros": 1796826429820393,
+      "action": "bgmPlay",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "file": "main.mp3",
+      "force": true
+    },
+    {
+      "wallMicros": 1796826430789535,
+      "action": "showEvent",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "monkeyWarning",
+      "state": "playing"
+    },
+    {
+      "wallMicros": 1796826430803751,
+      "action": "monkeyPlay",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "7d0eee37-c7dd-4be5-90e1-a8124bcbc25d",
+      "focus": "none"
+    },
+    {
+      "wallMicros": 1796826441601592,
+      "action": "monkeyComplete",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "7d0eee37-c7dd-4be5-90e1-a8124bcbc25d"
+    },
+    {
+      "wallMicros": 1796826441601914,
+      "action": "monkeyStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "7d0eee37-c7dd-4be5-90e1-a8124bcbc25d"
+    },
+    {
+      "wallMicros": 1796826442789768,
+      "action": "showEvent",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "monkeyWarning",
+      "state": "playing"
+    },
+    {
+      "wallMicros": 1796826442803211,
+      "action": "monkeyPlay",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "b49ca974-3660-4d95-803b-71afb1da1597",
+      "focus": "none"
+    },
+    {
+      "wallMicros": 1796826453633675,
+      "action": "monkeyComplete",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "b49ca974-3660-4d95-803b-71afb1da1597"
+    },
+    {
+      "wallMicros": 1796826453634004,
+      "action": "monkeyStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "b49ca974-3660-4d95-803b-71afb1da1597"
+    },
+    {
+      "wallMicros": 1796826454789507,
+      "action": "showEvent",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "monkeyWarning",
+      "state": "playing"
+    },
+    {
+      "wallMicros": 1796826454804079,
+      "action": "monkeyPlay",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "fcfc260f-f036-4de3-b1a4-3dbf83171f7d",
+      "focus": "none"
+    },
+    {
+      "wallMicros": 1796826465648305,
+      "action": "monkeyComplete",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "fcfc260f-f036-4de3-b1a4-3dbf83171f7d"
+    },
+    {
+      "wallMicros": 1796826465648579,
+      "action": "monkeyStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "fcfc260f-f036-4de3-b1a4-3dbf83171f7d"
+    },
+    {
+      "wallMicros": 1796826467789524,
+      "action": "showEvent",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "monkeyWarning",
+      "state": "playing"
+    },
+    {
+      "wallMicros": 1796826467800203,
+      "action": "monkeyPlay",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "f3738b33-744c-4e6b-9f22-68a1e5ff4b0c",
+      "focus": "none"
+    },
+    {
+      "wallMicros": 1796826469791265,
+      "action": "showEvent",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "fell",
+      "state": "recovering"
+    },
+    {
+      "wallMicros": 1796826469791921,
+      "action": "bgmStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "reason": "recovering"
+    },
+    {
+      "wallMicros": 1796826469812613,
+      "action": "monkeyStop",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "f3738b33-744c-4e6b-9f22-68a1e5ff4b0c"
+    },
+    {
+      "wallMicros": 1796826469850495,
+      "action": "sfxPlay",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "file": "crash.wav",
+      "player": "3ac333b6-6a12-4549-b4a1-8491c6dac747"
+    },
+    {
+      "wallMicros": 1796826471190135,
+      "action": "showEvent",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "respawned",
+      "state": "playing"
+    },
+    {
+      "wallMicros": 1796826471190341,
+      "action": "showSync",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "state": "playing",
+      "disposed": false
+    },
+    {
+      "wallMicros": 1796826471212639,
+      "action": "bgmPlay",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "file": "main.mp3",
+      "force": true
+    },
+    {
+      "wallMicros": 1796826472789732,
+      "action": "showEvent",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "monkeyWarning",
+      "state": "playing"
+    },
+    {
+      "wallMicros": 1796826472801102,
+      "action": "monkeyPlay",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "6980b985-31a2-4564-8fd8-5a4a19abe65a",
+      "focus": "none"
+    },
+    {
+      "wallMicros": 1796826473779208,
+      "action": "showSync",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "state": "paused",
+      "disposed": false
+    },
+    {
+      "wallMicros": 1796826473779722,
+      "action": "monkeyStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "6980b985-31a2-4564-8fd8-5a4a19abe65a"
+    },
+    {
+      "wallMicros": 1796826473819539,
+      "action": "bgmStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "reason": "paused"
+    },
+    {
+      "wallMicros": 1796826475781407,
+      "action": "bgmPlay",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "file": "main.mp3",
+      "force": false
+    },
+    {
+      "wallMicros": 1796826477788436,
+      "action": "showEvent",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "event": "monkeyWarning",
+      "state": "playing"
+    },
+    {
+      "wallMicros": 1796826477796419,
+      "action": "monkeyPlay",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "753e5249-72a8-4c41-8534-21aa9fe55bd5",
+      "focus": "none"
+    },
+    {
+      "wallMicros": 1796826478781080,
+      "action": "mute",
+      "bgmState": "playing",
+      "muted": true,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "value": true
+    },
+    {
+      "wallMicros": 1796826478783269,
+      "action": "monkeyStop",
+      "bgmState": "playing",
+      "muted": true,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "player": "753e5249-72a8-4c41-8534-21aa9fe55bd5"
+    },
+    {
+      "wallMicros": 1796826480775471,
+      "action": "mute",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "value": false
+    },
+    {
+      "wallMicros": 1796826483780226,
+      "action": "bgmStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "reason": "probe complete"
+    }
+  ],
+  "bgmPlays": [
+    {
+      "wallMicros": 1796826429820393,
+      "action": "bgmPlay",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "file": "main.mp3",
+      "force": true
+    },
+    {
+      "wallMicros": 1796826471212639,
+      "action": "bgmPlay",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "file": "main.mp3",
+      "force": true
+    },
+    {
+      "wallMicros": 1796826475781407,
+      "action": "bgmPlay",
+      "bgmState": "stopped",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "file": "main.mp3",
+      "force": false
+    }
+  ],
+  "bgmStops": [
+    {
+      "wallMicros": 1796826469791921,
+      "action": "bgmStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "reason": "recovering"
+    },
+    {
+      "wallMicros": 1796826473819539,
+      "action": "bgmStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "reason": "paused"
+    },
+    {
+      "wallMicros": 1796826483780226,
+      "action": "bgmStop",
+      "bgmState": "playing",
+      "muted": false,
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "reason": "probe complete"
+    }
+  ],
+  "monkeyCompleted": 3,
+  "failureSamples": [
+    {
+      "t": 42.257,
+      "state": "recovering",
+      "lives": 2,
+      "chapter": "Tray recovers; bowl continues to actual fall and respawn",
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "bgm": "stopped",
+      "positionMs": 0,
+      "muted": false,
+      "monkey": null,
+      "dishes": [
+        {
+          "id": 0,
+          "kind": "plate",
+          "omega": 14.991666666666667,
+          "warning": 0.0,
+          "ttf": 11.991666666666667
+        },
+        {
+          "id": 1,
+          "kind": "bowl",
+          "omega": 2.9834119999999746,
+          "warning": 0.0,
+          "ttf": 0.0
+        },
+        {
+          "id": 2,
+          "kind": "tray",
+          "omega": 8.760110133333294,
+          "warning": 0.0,
+          "ttf": 2.0571821904761767
+        },
+        {
+          "id": 3,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        },
+        {
+          "id": 4,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        }
+      ]
+    },
+    {
+      "t": 42.504,
+      "state": "recovering",
+      "lives": 2,
+      "chapter": "Tray recovers; bowl continues to actual fall and respawn",
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "bgm": "stopped",
+      "positionMs": 0,
+      "muted": false,
+      "monkey": null,
+      "dishes": [
+        {
+          "id": 0,
+          "kind": "plate",
+          "omega": 14.991666666666667,
+          "warning": 0.0,
+          "ttf": 11.991666666666667
+        },
+        {
+          "id": 1,
+          "kind": "bowl",
+          "omega": 2.9834119999999746,
+          "warning": 0.0,
+          "ttf": 0.0
+        },
+        {
+          "id": 2,
+          "kind": "tray",
+          "omega": 8.760110133333294,
+          "warning": 0.0,
+          "ttf": 2.0571821904761767
+        },
+        {
+          "id": 3,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        },
+        {
+          "id": 4,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        }
+      ]
+    },
+    {
+      "t": 42.753,
+      "state": "recovering",
+      "lives": 2,
+      "chapter": "Tray recovers; bowl continues to actual fall and respawn",
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "bgm": "stopped",
+      "positionMs": 0,
+      "muted": false,
+      "monkey": null,
+      "dishes": [
+        {
+          "id": 0,
+          "kind": "plate",
+          "omega": 14.991666666666667,
+          "warning": 0.0,
+          "ttf": 11.991666666666667
+        },
+        {
+          "id": 1,
+          "kind": "bowl",
+          "omega": 2.9834119999999746,
+          "warning": 0.0,
+          "ttf": 0.0
+        },
+        {
+          "id": 2,
+          "kind": "tray",
+          "omega": 8.760110133333294,
+          "warning": 0.0,
+          "ttf": 2.0571821904761767
+        },
+        {
+          "id": 3,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        },
+        {
+          "id": 4,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        }
+      ]
+    },
+    {
+      "t": 43.005,
+      "state": "recovering",
+      "lives": 2,
+      "chapter": "Tray recovers; bowl continues to actual fall and respawn",
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "bgm": "stopped",
+      "positionMs": 0,
+      "muted": false,
+      "monkey": null,
+      "dishes": [
+        {
+          "id": 0,
+          "kind": "plate",
+          "omega": 14.991666666666667,
+          "warning": 0.0,
+          "ttf": 11.991666666666667
+        },
+        {
+          "id": 1,
+          "kind": "bowl",
+          "omega": 2.9834119999999746,
+          "warning": 0.0,
+          "ttf": 0.0
+        },
+        {
+          "id": 2,
+          "kind": "tray",
+          "omega": 8.760110133333294,
+          "warning": 0.0,
+          "ttf": 2.0571821904761767
+        },
+        {
+          "id": 3,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        },
+        {
+          "id": 4,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        }
+      ]
+    },
+    {
+      "t": 43.259,
+      "state": "recovering",
+      "lives": 2,
+      "chapter": "Tray recovers; bowl continues to actual fall and respawn",
+      "bgmId": "a770168e-0104-4e72-8257-082f77ba5ac4",
+      "bgm": "stopped",
+      "positionMs": 0,
+      "muted": false,
+      "monkey": null,
+      "dishes": [
+        {
+          "id": 0,
+          "kind": "plate",
+          "omega": 14.991666666666667,
+          "warning": 0.0,
+          "ttf": 11.991666666666667
+        },
+        {
+          "id": 1,
+          "kind": "bowl",
+          "omega": 2.9834119999999746,
+          "warning": 0.0,
+          "ttf": 0.0
+        },
+        {
+          "id": 2,
+          "kind": "tray",
+          "omega": 8.760110133333294,
+          "warning": 0.0,
+          "ttf": 2.0571821904761767
+        },
+        {
+          "id": 3,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        },
+        {
+          "id": 4,
+          "kind": "plate",
+          "omega": 15.0,
+          "warning": 0.0,
+          "ttf": 12.0
+        }
+      ]
+    }
+  ],
+  "videoAudioSeconds": {
+    "before": 22.784,
+    "after": 57.8601875
+  }
+}

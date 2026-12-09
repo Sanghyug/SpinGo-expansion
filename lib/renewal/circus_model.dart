@@ -47,6 +47,7 @@ class CircusDish {
   double omega = 15, angle = 0, phase = 0, tilt = 0, amplitude = 0;
   double flatTime = 0, morphTime = 0, impulse = 0;
   double rodOffset = 0, surfaceAngle = 0;
+  double fallWarning = 0;
   bool falling = false, flying = false;
   CircusDish(this.id) {
     phase = id * 1.37;
@@ -75,6 +76,7 @@ class CircusDish {
     flying = false;
     impulse = 0;
     rodOffset = 0;
+    fallWarning = 0;
   }
 }
 
@@ -390,6 +392,24 @@ class CircusModel {
     }
   }
 
+  // Presentation-only local estimate: the failure threshold remains omega <= 3.
+  double secondsToFall(CircusDish dish) {
+    var deceleration = dish.physics.friction * frictionMultiplier;
+    if (attacking && target == dish.id) {
+      if (holdProgress > 0) {
+        return double.infinity; // existing defense floor: 10
+      }
+      deceleration -= 8; // existing monkey adds speed, not low-speed danger
+    }
+    if (deceleration <= 0) return double.infinity;
+    return math.max(0, dish.omega - 3) / deceleration;
+  }
+
+  double fallWarningTarget(CircusDish dish) {
+    final seconds = secondsToFall(dish);
+    return seconds >= 3 ? 0 : .18 + .82 * (1 - seconds / 3);
+  }
+
   void _step(double dt) {
     animationTime += dt;
     if (state == ShowState.ready || state == ShowState.gameOver) return;
@@ -445,6 +465,10 @@ class CircusModel {
         _fail(dish, false);
         return;
       }
+      final warning = fallWarningTarget(dish);
+      final rate = warning > dish.fallWarning ? 12.0 : 5.0;
+      dish.fallWarning +=
+          (warning - dish.fallWarning) * (1 - math.exp(-rate * dt));
       dish.angle = (dish.angle + dish.omega * dt) % (2 * math.pi);
       dish.surfaceAngle =
           (dish.surfaceAngle + dish.omega * surfaceRotationScale * dt) %
@@ -561,6 +585,9 @@ class CircusModel {
     dish.falling = !flew;
     failedDish = dish.id;
     lives--;
+    for (final d in dishes) {
+      d.fallWarning = 0;
+    }
     recoveryTime = 0;
     state = ShowState.recovering;
     cancelTouches();

@@ -99,14 +99,19 @@ class _CircusGamePageState extends State<CircusGamePage>
       unawaited(_showLeaderboard(interactive: false));
     }
     if (!widget.enableAudio) return;
+    SoundManager.recordAudio('showEvent', {
+      'event': event.name,
+      'state': game.state.name,
+    });
     switch (event) {
       case ShowEvent.started:
       case ShowEvent.respawned:
         _syncMusic(stopEffects: true, force: true);
       case ShowEvent.fell:
       case ShowEvent.flew:
+        SoundManager.invalidatePendingSfx();
         _queueAudio(() async {
-          await SoundManager.stopBgm();
+          await SoundManager.stopBgm(reason: game.state.name);
           await SoundManager.stopAllSfx();
           if (!_disposed && game.state == ShowState.recovering) {
             await SoundManager.playSfxSafe(
@@ -139,10 +144,17 @@ class _CircusGamePageState extends State<CircusGamePage>
 
   void _syncMusic({bool stopEffects = false, bool force = false}) {
     if (!widget.enableAudio) return;
+    if (_disposed || game.state != ShowState.playing) {
+      SoundManager.invalidatePendingSfx();
+    }
+    SoundManager.recordAudio('showSync', {
+      'state': game.state.name,
+      'disposed': _disposed,
+    });
     _queueAudio(() async {
       if (stopEffects) await SoundManager.stopAllSfx();
       if (_disposed || game.state != ShowState.playing) {
-        await SoundManager.stopBgm();
+        await SoundManager.stopBgm(reason: game.state.name);
         if (_disposed || game.state != ShowState.gameOver) {
           await SoundManager.stopAllSfx();
         }

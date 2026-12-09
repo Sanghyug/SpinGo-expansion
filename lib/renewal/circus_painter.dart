@@ -54,6 +54,16 @@ class StageGeometry {
   }
 }
 
+class MonkeyRoam {
+  static const runDurationMultiplier = 1.25;
+  static const runHeightMultiplier = 1.35;
+  static double clock(double time, bool running) =>
+      time / (running ? runDurationMultiplier : 1);
+  static double jump(double time, bool running) =>
+      math.sin(clock(time, running) * (running ? 13 : 8)).abs() *
+      (running ? 24 * runHeightMultiplier : 5);
+}
+
 class BowlStripe {
   const BowlStripe(this.x, this.front, this.accent);
   final double x, front;
@@ -401,16 +411,22 @@ class CircusPainter extends CustomPainter {
         ..moveTo(-rr, -depth)
         ..cubicTo(-rr * .78, 4 * s, rr * .78, 4 * s, rr, -depth)
         ..close();
-      c.drawPath(body, Paint()..color = dark);
-      if (dish.kind == DishKind.bowl) {
-        _bowlStripes(c, body, dish.surfaceAngle, rr, depth, s);
-      }
-      c.drawPath(body, _stroke);
       final top = Rect.fromCenter(
         center: Offset(0, -depth),
         width: rr * 2,
         height: rr * .47,
       );
+      _dangerOutline(
+        c,
+        Path.combine(PathOperation.union, body, Path()..addOval(top)),
+        dish,
+        s,
+      );
+      c.drawPath(body, Paint()..color = dark);
+      if (dish.kind == DishKind.bowl) {
+        _bowlStripes(c, body, dish.surfaceAngle, rr, depth, s);
+      }
+      c.drawPath(body, _stroke);
       c.drawOval(top, Paint()..color = light);
       c.drawOval(top, _stroke);
       c.drawOval(top.deflate(6 * s), Paint()..color = color);
@@ -479,6 +495,28 @@ class CircusPainter extends CustomPainter {
     c.restore();
   }
 
+  void _dangerOutline(Canvas c, Path silhouette, CircusDish dish, double s) {
+    final danger = dish.fallWarning.clamp(0.0, 1.0);
+    if (danger < .01 || model.state != ShowState.playing) return;
+    final red = const Color(0xFFEE332E);
+    final strength = math.sqrt(danger);
+    c.drawPath(
+      silhouette,
+      Paint()
+        ..color = red.withValues(alpha: .65 * strength)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (10 + 4 * strength) * s
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 * s),
+    );
+    c.drawPath(
+      silhouette,
+      Paint()
+        ..color = red.withValues(alpha: .95 * strength)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (5 + 3 * strength) * s,
+    );
+  }
+
   void _bowlStripes(
     Canvas c,
     Path silhouette,
@@ -532,9 +570,10 @@ class CircusPainter extends CustomPainter {
     ];
     final body = Path()
       ..addPolygon(corners.map((p) => p + Offset(0, 8 * s)).toList(), true);
+    final top = Path()..addPolygon(corners, true);
+    _dangerOutline(c, Path.combine(PathOperation.union, body, top), dish, s);
     c.drawPath(body, Paint()..color = dark);
     c.drawPath(body, _stroke);
-    final top = Path()..addPolygon(corners, true);
     c.drawPath(top, Paint()..color = light);
     c.drawPath(top, _stroke);
     final inset = Path()
@@ -659,15 +698,12 @@ class CircusPainter extends CustomPainter {
       final pace = running ? 2.9 : 1.0;
       final time = model.elapsed - (running ? 60 : 30);
       final range = g.size.width * (running ? .83 : .28);
-      final travel = (1 - math.cos(time * pace)) / 2;
+      final travel = (1 - math.cos(MonkeyRoam.clock(time, running) * pace)) / 2;
       pos += Offset(
         range * travel,
         (g.baseY - home.dy - 10 * s) * math.min(1, time * 2),
       );
-      pos -= Offset(
-        0,
-        math.sin(time * (running ? 13 : 8)).abs() * (running ? 24 : 5) * s,
-      );
+      pos -= Offset(0, MonkeyRoam.jump(time, running) * s);
     }
     if (model.monkey == MonkeyPhase.warning) {
       pos -= Offset(0, math.sin(model.monkeyTime * 16).abs() * 16 * s);
