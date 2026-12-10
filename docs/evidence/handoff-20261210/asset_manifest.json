@@ -1,0 +1,449 @@
+{
+  "version": "1.0",
+  "date": "2026-12-10",
+  "title": "SpinGo : 접시를 돌려라!",
+  "assets": [
+    {
+      "id": "monkey_idle_front",
+      "path": "assets/monkey/poses/monkey_idle_front.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "737811f0c5c12c1acb5b0141cd6f360b295b47360f8ad7ae7eeb0444b9cce92d",
+      "facing": "front",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        231,
+        93,
+        1063,
+        1179
+      ],
+      "transparent_fraction": 0.6679,
+      "mirror_left": false,
+      "bounds_center_bottom_px": [
+        647,
+        1179
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_idle_profile_right",
+      "path": "assets/monkey/poses/monkey_idle_profile_right.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "692c4267eeb2687acddb4a683b6ca905959710d088ba286603d6727f7a9ee30d",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        265,
+        74,
+        983,
+        1162
+      ],
+      "transparent_fraction": 0.7391,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        624,
+        1162
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_grip_right",
+      "path": "assets/monkey/poses/monkey_grip_right.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "75ffff52a66be9f74e9d85032570994a2c0d253059c0d62f6439923b3070609d",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        140,
+        20,
+        1037,
+        1205
+      ],
+      "transparent_fraction": 0.6023,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        588,
+        1205
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_sit",
+      "path": "assets/monkey/poses/monkey_sit.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "b98420960c498c03680c504c727fe69f4ff8e4b98a1fb6a7e691633ee0119015",
+      "facing": "front",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        226,
+        138,
+        1036,
+        1152
+      ],
+      "transparent_fraction": 0.6816,
+      "mirror_left": false,
+      "bounds_center_bottom_px": [
+        631,
+        1152
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_walk_right_a",
+      "path": "assets/monkey/poses/monkey_walk_right_a.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "5d8b346f48fd8f45008da17a39241852b34b237f8154025e18e1a9930f11e3ea",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        206,
+        89,
+        1025,
+        1168
+      ],
+      "transparent_fraction": 0.6637,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        616,
+        1168
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_walk_right_b",
+      "path": "assets/monkey/poses/monkey_walk_right_b.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "bf8882c79929d959442a46788f1951a2dbbb2859b7a1428c4c7ac4f87c5da5c1",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        195,
+        96,
+        1041,
+        1171
+      ],
+      "transparent_fraction": 0.6744,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        618,
+        1171
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_sheepish_right",
+      "path": "assets/monkey/poses/monkey_sheepish_right.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "bd2efbdd974d4c0e6a851090dfeabcbb202d3343ee7d5fe4b5fd942855ccf498",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        206,
+        72,
+        1039,
+        1175
+      ],
+      "transparent_fraction": 0.6726,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        622,
+        1175
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_jump_right",
+      "path": "assets/monkey/poses/monkey_jump_right.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "1533d42cbc97ba4a4067934d456fb404f81469139e14a2dd1c7d5b642cc65603",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        186,
+        90,
+        1093,
+        1149
+      ],
+      "transparent_fraction": 0.6821,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        640,
+        1149
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_raise_front",
+      "path": "assets/monkey/poses/monkey_raise_front.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "df8e5ac95f4c1bca2c7e688bb466798d8ccb9d697b6c91b04b38e20d491b17a4",
+      "facing": "front",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        225,
+        90,
+        1059,
+        1179
+      ],
+      "transparent_fraction": 0.6676,
+      "mirror_left": false,
+      "bounds_center_bottom_px": [
+        642,
+        1179
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_reach_right",
+      "path": "assets/monkey/poses/monkey_reach_right.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "df696a9e57336aa23ee183a0fedaa904179154638b9b427528a312271aef2fad",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        153,
+        90,
+        1073,
+        1174
+      ],
+      "transparent_fraction": 0.6698,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        613,
+        1174
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "full-body key pose"
+    },
+    {
+      "id": "monkey_head_front",
+      "path": "assets/monkey/heads/monkey_head_front.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "d99837cdf18d6da2e232e73a82a57d9c7195ab77e887721a9d1bbc8c401498cc",
+      "facing": "front",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        52,
+        96,
+        1195,
+        1148
+      ],
+      "transparent_fraction": 0.5497,
+      "mirror_left": false,
+      "bounds_center_bottom_px": [
+        624,
+        1148
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "face rig part"
+    },
+    {
+      "id": "monkey_head_profile_right",
+      "path": "assets/monkey/heads/monkey_head_profile_right.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "ec109d7b669ea3e7b0a78499e9d91b7850c6497a1ba0bc72badb29149bf5cd9c",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        221,
+        92,
+        1060,
+        1142
+      ],
+      "transparent_fraction": 0.6166,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        640,
+        1142
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "face rig part"
+    },
+    {
+      "id": "monkey_head_three_quarter_right",
+      "path": "assets/monkey/heads/monkey_head_three_quarter_right.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "sha256": "45e953fec01a4858f3e3dbc7a98d18ea17974abd3c4bf79667af9740a1fd82a2",
+      "facing": "right",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "visible_bbox_alpha128": [
+        114,
+        91,
+        1139,
+        1151
+      ],
+      "transparent_fraction": 0.5553,
+      "mirror_left": true,
+      "bounds_center_bottom_px": [
+        626,
+        1151
+      ],
+      "registration": "not an anatomical pivot; register feet/head in game renderer",
+      "usage": "face rig part"
+    },
+    {
+      "id": "intro_backstage",
+      "path": "assets/intro/intro_backstage.png",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "sha256": "ec433fbefd561d8d56f49a9c914742516db0b9a6be38e9e9a91ab78c773513b7",
+      "facing": null,
+      "usage": "background"
+    },
+    {
+      "id": "01_swipe_png",
+      "path": "assets/tutorial/01_swipe.png",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "b965f2c53816b211ecf3bf49a5022dc5be1cd777f101c3eb5ddf26d635b20cb2"
+    },
+    {
+      "id": "01_swipe_svg",
+      "path": "assets/tutorial/01_swipe.svg",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "859905e649150dafa79243768f2aa038843c1be65db8c2aaef14fae151a20610"
+    },
+    {
+      "id": "02_balance_png",
+      "path": "assets/tutorial/02_balance.png",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "b33df2c917d799df038b4c495cd4521d75289e656d52bb7f927c38f1b1006afe"
+    },
+    {
+      "id": "02_balance_svg",
+      "path": "assets/tutorial/02_balance.svg",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "0fc9ea37fcf02503d071eaf22fecdb57ec3df142d19700ac5e8560b180233217"
+    },
+    {
+      "id": "03_too_slow_png",
+      "path": "assets/tutorial/03_too_slow.png",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "d5d5100cf4762cbfdfd6c99c565bb15ba64379c61175eb4d3e5c5447da34b291"
+    },
+    {
+      "id": "03_too_slow_svg",
+      "path": "assets/tutorial/03_too_slow.svg",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "9fedb4a717aff09df1bb491508506943cd1df03ce45802855bdfb3427e6b13a0"
+    },
+    {
+      "id": "04_too_fast_png",
+      "path": "assets/tutorial/04_too_fast.png",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "614ed7437402da34e7c3b63b9da535bb336033be67a5bb2283c6f78da1fc2325"
+    },
+    {
+      "id": "04_too_fast_svg",
+      "path": "assets/tutorial/04_too_fast.svg",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "194ec365e5902d20caa60dedad43208006ae3fdf03515315a862b4076eb45a0d"
+    },
+    {
+      "id": "05_monkey_png",
+      "path": "assets/tutorial/05_monkey.png",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "acfdf65fe50c87aae8f4a28b0324abdc34cf52081aedff54369f625d912aeb9d"
+    },
+    {
+      "id": "05_monkey_svg",
+      "path": "assets/tutorial/05_monkey.svg",
+      "usage": "tutorial diagram",
+      "width": 640,
+      "height": 420,
+      "sha256": "6b0146b99cbe27e70803e55c1083398981370a0e9ea39ec95e0664548a587849"
+    }
+  ],
+  "coordinate_note": "pixel coordinates use source canvas; bbox is [left,top,right,bottom], right/bottom exclusive. Alpha threshold 128 bounds ignore very faint edge pixels. Original PNG pixels preserved."
+}

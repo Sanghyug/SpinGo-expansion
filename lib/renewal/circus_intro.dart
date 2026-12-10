@@ -1,10 +1,8 @@
-import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../sound_manager.dart';
-import 'circus_monkey.dart';
 import 'circus_painter.dart';
 
 class CircusIntro extends StatefulWidget {
@@ -19,37 +17,25 @@ class CircusIntro extends StatefulWidget {
   State<CircusIntro> createState() => _CircusIntroState();
 }
 
-class _CircusIntroState extends State<CircusIntro>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController animation = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 6),
-  )..repeat();
-  ui.Image? portrait;
+class _CircusIntroState extends State<CircusIntro> {
   bool starting = false, muted = SoundManager.isMuted;
+  Map<String, dynamic>? words;
   @override
   void initState() {
     super.initState();
-    unawaited(loadPortrait());
+    load();
   }
 
-  Future<void> loadPortrait() async {
-    final data = await rootBundle.load('assets/renewal/monkey.png');
-    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    if (!mounted) {
-      frame.image.dispose();
-      return;
-    }
-    setState(() => portrait = frame.image);
-  }
-
-  @override
-  void dispose() {
-    animation.dispose();
-    portrait?.dispose();
-    super.dispose();
+  Future<void> load() async {
+    final data =
+        jsonDecode(
+              await rootBundle.loadString(
+                'assets/intro/strings_ko.json',
+                cache: false,
+              ),
+            )
+            as Map<String, dynamic>;
+    if (mounted) setState(() => words = data);
   }
 
   Future<void> start() async {
@@ -71,259 +57,289 @@ class _CircusIntroState extends State<CircusIntro>
   @override
   Widget build(BuildContext context) => Scaffold(
     key: const Key('intro'),
-    backgroundColor: const Color(0xFFB85C49),
-    body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, box) {
-          if (box.maxWidth < box.maxHeight) {
-            return const Center(
-              child: Text(
-                '가로로 돌리면 서커스가 열려요',
-                style: TextStyle(color: circusCream, fontSize: 21),
-              ),
-            );
-          }
-          final s = math.min(box.maxHeight / 450, box.maxWidth / 900);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              const Image(
-                image: AssetImage('assets/renewal/circus_stage.png'),
-                fit: BoxFit.cover,
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0x22894432),
-                      Color(0x005E3429),
-                      Color(0x995E3429),
-                    ],
-                  ),
-                ),
-              ),
-              Column(
+    backgroundColor: circusInk,
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        const Image(
+          image: AssetImage('assets/intro/intro_backstage.png'),
+          fit: BoxFit.cover,
+          alignment: Alignment.centerRight,
+        ),
+        SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final w = words;
+              if (w == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final scale = math.min(box.maxHeight / 450, 1.4);
+              return Stack(
                 children: [
-                  SizedBox(height: 12 * s),
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Text(
-                        'SpinGo',
-                        style: TextStyle(
-                          fontSize: 76 * s,
-                          height: 1.1,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          foreground: Paint()
-                            ..color = circusInk
-                            ..style = PaintingStyle.stroke
-                            ..strokeWidth = 7 * s,
+                  Positioned(
+                    left: box.maxWidth * .055,
+                    top: 12,
+                    bottom: 45,
+                    width: box.maxWidth * .47,
+                    child: SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: math.max(0, box.maxHeight - 70),
                         ),
-                      ),
-                      Text(
-                        'SpinGo',
-                        style: TextStyle(
-                          fontSize: 76 * s,
-                          height: 1.1,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
-                          color: circusCream,
-                          shadows: [
-                            Shadow(
-                              color: const Color(0xFFCE5B43),
-                              offset: Offset(0, 5 * s),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              w['brand'],
+                              style: TextStyle(
+                                fontSize: 66 * scale,
+                                height: 1.05,
+                                fontWeight: FontWeight.w900,
+                                color: circusCream,
+                              ),
+                            ),
+                            Text(
+                              w['subtitle'],
+                              style: TextStyle(
+                                fontSize: math.max(20, 27 * scale),
+                                fontWeight: FontWeight.bold,
+                                color: circusCream,
+                              ),
+                            ),
+                            SizedBox(height: 18 * scale),
+                            Text(
+                              w['intro_prompt'],
+                              style: TextStyle(
+                                fontSize: math.max(16, 19 * scale),
+                                color: circusCream,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              key: const Key('intro-start'),
+                              onPressed: starting ? null : start,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(200, 48),
+                                backgroundColor: circusCoral,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: Text(
+                                starting ? '준비 중…' : w['start_button'],
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            TextButton(
+                              key: const Key('intro-help'),
+                              onPressed: starting
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            CircusTutorial(words: w),
+                                      ),
+                                    ),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(160, 48),
+                                foregroundColor: circusCream,
+                              ),
+                              child: Text(w['help_button']),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  Text(
-                    '꼬마 서커스',
-                    style: TextStyle(
-                      fontSize: 15 * s,
-                      letterSpacing: 4 * s,
-                      fontWeight: FontWeight.w800,
-                      color: circusCream,
                     ),
                   ),
+                  const Positioned(
+                    left: 16,
+                    bottom: 12,
+                    child: Text(
+                      '© 2026 BamnamuLab. All rights reserved.',
+                      key: Key('copyright'),
+                      style: TextStyle(color: circusCream, fontSize: 10),
+                    ),
+                  ),
+                  Positioned(
+                    right: 12,
+                    bottom: 4,
+                    child: IconButton(
+                      tooltip: muted ? '소리 켜기' : '소리 끄기',
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        backgroundColor: circusCream,
+                        foregroundColor: circusInk,
+                      ),
+                      onPressed: () async {
+                        if (widget.enableAudio) await SoundManager.toggleMute();
+                        if (mounted) {
+                          setState(
+                            () => muted = widget.enableAudio
+                                ? SoundManager.isMuted
+                                : !muted,
+                          );
+                        }
+                      },
+                      icon: Icon(
+                        muted
+                            ? Icons.volume_off_rounded
+                            : Icons.volume_up_rounded,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class CircusTutorial extends StatefulWidget {
+  const CircusTutorial({super.key, required this.words});
+  final Map<String, dynamic> words;
+  @override
+  State<CircusTutorial> createState() => _CircusTutorialState();
+}
+
+class _CircusTutorialState extends State<CircusTutorial> {
+  int page = 0;
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.words;
+    final steps = w['steps'] as List<dynamic>;
+    final step = steps[page] as Map<String, dynamic>;
+    return Scaffold(
+      backgroundColor: circusCream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const SizedBox(width: 16),
+                const Expanded(
+                  child: Text(
+                    'How to play',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+                  child: Text(w['help_close']),
+                ),
+              ],
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      children: [
+                        Text(
+                          step['title'],
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: circusInk,
+                          ),
+                        ),
+                        SizedBox(
+                          height: math.max(85, box.maxHeight * .48),
+                          child: Image.asset(
+                            'assets/tutorial/${step['id']}.png',
+                            fit: BoxFit.contain,
+                            semanticLabel: step['title'],
+                          ),
+                        ),
+                        Text(
+                          step['body'],
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: circusInk,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          step['tip'],
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: circusInk,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  TextButton(
+                    key: const Key('help-prev'),
+                    onPressed: page == 0 ? null : () => setState(() => page--),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(72, 48),
+                    ),
+                    child: Text(w['help_prev']),
+                  ),
                   Expanded(
-                    child: Center(
-                      child: SizedBox(
-                        width: 600 * s,
-                        child: AnimatedBuilder(
-                          animation: animation,
-                          builder: (context, _) => CustomPaint(
-                            key: const Key('intro-hero'),
-                            painter: IntroHero(animation.value, portrait),
-                            child: const SizedBox.expand(),
+                    child: Semantics(
+                      label: '${page + 1} / 5',
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          5,
+                          (i) => Padding(
+                            padding: const EdgeInsets.all(5),
+                            child: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i == page
+                                    ? circusInk
+                                    : Colors.transparent,
+                                border: Border.all(color: circusInk),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 280 * s,
-                    height: math.max(48, 54 * s),
-                    child: FilledButton(
-                      key: const Key('intro-start'),
-                      onPressed: starting ? null : start,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: circusCoral,
-                        foregroundColor: Colors.white,
-                        elevation: 5,
-                        shadowColor: circusInk,
-                        side: BorderSide(color: circusCream, width: 3 * s),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(22 * s),
-                        ),
-                      ),
-                      child: Text(
-                        starting ? '준비 중…' : '게임 시작하기',
-                        style: TextStyle(
-                          fontSize: 20 * s,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
+                  FilledButton(
+                    key: const Key('help-next'),
+                    onPressed: () {
+                      if (page == 4) {
+                        Navigator.pop(context);
+                      } else {
+                        setState(() => page++);
+                      }
+                    },
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(100, 48),
                     ),
+                    child: Text(w[page == 4 ? 'help_done' : 'help_next']),
                   ),
-                  SizedBox(height: 17 * s),
-                  Text(
-                    '© 2026 BamnamuLab. All rights reserved.',
-                    key: const Key('copyright'),
-                    style: TextStyle(
-                      color: circusCream,
-                      fontSize: math.max(10, 11 * s),
-                    ),
-                  ),
-                  SizedBox(height: 11 * s),
                 ],
               ),
-              Positioned(
-                left: 16 * s,
-                bottom: 15 * s,
-                child: IconButton(
-                  tooltip: muted ? '소리 켜기' : '소리 끄기',
-                  onPressed: () async {
-                    if (widget.enableAudio) await SoundManager.toggleMute();
-                    if (mounted) {
-                      setState(
-                        () => muted = widget.enableAudio
-                            ? SoundManager.isMuted
-                            : !muted,
-                      );
-                    }
-                  },
-                  style: IconButton.styleFrom(
-                    backgroundColor: circusCream,
-                    foregroundColor: circusInk,
-                  ),
-                  icon: Icon(
-                    muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    ),
-  );
-}
-
-class IntroHero extends CustomPainter {
-  const IntroHero(this.time, this.portrait);
-  final double time;
-  final ui.Image? portrait;
-  @override
-  void paint(Canvas c, Size size) {
-    final s = math.min(size.height / 165, size.width / 480),
-        cx = size.width / 2,
-        base = size.height * .91;
-    c.drawOval(
-      Rect.fromCenter(center: Offset(cx, base), width: 350 * s, height: 26 * s),
-      Paint()..color = circusInk.withValues(alpha: .24),
-    );
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(cx, base - 5 * s),
-          width: 340 * s,
-          height: 25 * s,
+            ),
+          ],
         ),
-        Radius.circular(12 * s),
       ),
-      Paint()..color = const Color(0xFFDF9B52),
-    );
-    c.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx, base - 15 * s),
-        width: 340 * s,
-        height: 25 * s,
-      ),
-      Paint()..color = const Color(0xFFFFD58E),
-    );
-    for (final direction in [-1, 1]) {
-      final x = cx + direction * 125 * s,
-          y = base - (direction < 0 ? 108 : 91) * s;
-      c.drawLine(
-        Offset(x, base - 17 * s),
-        Offset(x, y),
-        Paint()
-          ..color = circusInk
-          ..strokeWidth = 7 * s
-          ..strokeCap = StrokeCap.round,
-      );
-      c.drawLine(
-        Offset(x, base - 17 * s),
-        Offset(x, y),
-        Paint()
-          ..color = const Color(0xFFF4C16D)
-          ..strokeWidth = 4 * s,
-      );
-      c.save();
-      c.translate(x, y);
-      c.rotate(math.sin(time * math.pi * 2 + direction) * .06);
-      c.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: 105 * s, height: 28 * s),
-        Paint()
-          ..color = direction < 0
-              ? const Color(0xFFF7B09B)
-              : const Color(0xFF9ED7D6),
-      );
-      c.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: 105 * s, height: 28 * s),
-        Paint()
-          ..color = circusInk
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2 * s,
-      );
-      for (var i = 0; i < 8; i++) {
-        final a = time * math.pi * 2 + i * math.pi / 4;
-        c.drawCircle(
-          Offset(math.cos(a) * 42 * s, math.sin(a) * 8 * s),
-          2 * s,
-          Paint()..color = circusCream,
-        );
-      }
-      c.restore();
-    }
-    CircusMonkey.draw(
-      c,
-      MonkeyFrame(
-        foot: Offset(cx, base - 14 * s),
-        height: 125 * s,
-        pose: time > .65 ? MonkeyPose.raise : MonkeyPose.sit,
-        phase: time * math.pi * 2,
-      ),
-      portrait: portrait,
     );
   }
-
-  @override
-  bool shouldRepaint(covariant IntroHero oldDelegate) =>
-      oldDelegate.time != time || oldDelegate.portrait != portrait;
 }

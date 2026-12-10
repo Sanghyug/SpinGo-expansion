@@ -15,7 +15,7 @@ class CircusApp extends StatelessWidget {
   final bool enableAudio;
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'SpinGo · 꼬마 서커스',
+    title: 'SpinGo : 접시를 돌려라!',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       fontFamily: 'NotoSansKR',
@@ -63,14 +63,33 @@ class _CircusHomeState extends State<CircusHome> {
 
   @override
   Widget build(BuildContext context) => playing
-      ? CircusGamePage(
-          key: ValueKey(session),
-          enableAudio: widget.enableAudio,
-          autoStart: true,
-          allowScoreSubmission: !const bool.fromEnvironment('SPINGO_TEST_RUN'),
-          onExit: () {
-            if (mounted) setState(() => playing = false);
-          },
+      ? TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 250),
+          builder: (context, opacity, child) => Stack(
+            fit: StackFit.expand,
+            children: [
+              const Image(
+                image: AssetImage('assets/intro/intro_backstage.png'),
+                fit: BoxFit.cover,
+                alignment: Alignment.centerRight,
+              ),
+              Opacity(opacity: opacity, child: child),
+            ],
+          ),
+          child: CircusGamePage(
+            key: ValueKey(session),
+            enableAudio: widget.enableAudio,
+            autoStart: true,
+            allowScoreSubmission: !const bool.fromEnvironment(
+              'SPINGO_TEST_RUN',
+            ),
+            onExit: () {
+              if (mounted) setState(() => playing = false);
+            },
+          ),
         )
       : CircusIntro(onStart: start, enableAudio: widget.enableAudio);
 }
@@ -98,6 +117,7 @@ class _CircusGamePageState extends State<CircusGamePage>
   late final Ticker _ticker;
   Duration? _lastTick;
   ui.Image? _monkeyImage;
+  final Map<String, ui.Image> _monkeyHeads = {};
   bool _muted = false,
       _disposed = false,
       _exiting = false,
@@ -126,6 +146,19 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   Future<void> _loadMonkey() async {
+    for (final view in ['front', 'three_quarter_right', 'profile_right']) {
+      final data = await rootBundle.load(
+        'assets/monkey/heads/monkey_head_$view.png',
+      );
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      if (!mounted) {
+        frame.image.dispose();
+        return;
+      }
+      _monkeyHeads[view] = frame.image;
+    }
     final data = await rootBundle.load('assets/renewal/monkey.png');
     final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
     final frame = await codec.getNextFrame();
@@ -429,6 +462,9 @@ class _CircusGamePageState extends State<CircusGamePage>
     _clearPointers();
     WidgetsBinding.instance.removeObserver(this);
     _monkeyImage?.dispose();
+    for (final image in _monkeyHeads.values) {
+      image.dispose();
+    }
     if (!_exitComplete) _syncMusic();
     super.dispose();
   }
@@ -549,6 +585,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                             painter: CircusPainter(
                               game,
                               monkeyImage: _monkeyImage,
+                              monkeyHeads: _monkeyHeads,
                             ),
                           ),
                         ),

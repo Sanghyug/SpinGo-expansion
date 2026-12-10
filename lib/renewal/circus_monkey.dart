@@ -22,20 +22,30 @@ class MonkeyFrame {
 
 /// Articulated body with the existing portrait; profile is separately drawn.
 class CircusMonkey {
-  static const ink = Color(0xFF783B16),
-      fur = Color(0xFFC4773B),
-      cream = Color(0xFFFFD399);
+  static final headBounds = <String, Rect>{
+    'front': Rect.fromLTRB(52, 96, 1195, 1148),
+    'profile_right': Rect.fromLTRB(221, 92, 1060, 1142),
+    'three_quarter_right': Rect.fromLTRB(114, 91, 1139, 1151),
+  };
+
+  static const ink = Color(0xFF582809),
+      fur = Color(0xFFB86631),
+      cream = Color(0xFFFFD3A0);
   static void draw(
     Canvas canvas,
     MonkeyFrame f, {
     ui.Image? portrait,
+    Map<String, ui.Image> heads = const {},
     bool handsOnly = false,
   }) {
     final h = f.height;
-    final held = f.hands?.map((p) => (p - f.foot) / h).toList();
+    final held = f.hands?.map((p) {
+      final local = (p - f.foot) / h;
+      return Offset(local.dx * f.facing, local.dy);
+    }).toList();
     canvas.save();
     canvas.translate(f.foot.dx, f.foot.dy);
-    canvas.scale(h / 100);
+    canvas.scale(h / 100 * f.facing, h / 100);
     final c = _CharacterCanvas(canvas);
     final stroke = Paint()
       ..color = ink
@@ -162,7 +172,7 @@ class CircusMonkey {
         torso.dy + .17,
       )
       ..close();
-    c.drawPath(coat, Paint()..color = const Color(0xFFE45F3C));
+    c.drawPath(coat, Paint()..color = const Color(0xFFDF382C));
     c.drawPath(coat, stroke..strokeWidth = .022);
     c.drawLine(
       torso + const Offset(0, -.12),
@@ -216,20 +226,30 @@ class CircusMonkey {
     c.save();
     c.translate(torso.dx, crouch);
     if (f.pose == MonkeyPose.sheepish) c.rotate(-.13);
-    final profile = moving || air || f.pose == MonkeyPose.look;
-    if (!profile && portrait != null) {
-      final clip = Path()
-        ..addOval(const Rect.fromLTWH(-.30, -.83, .61, .39))
-        ..addOval(const Rect.fromLTWH(-.36, -.78, .16, .22))
-        ..addOval(const Rect.fromLTWH(.23, -.73, .14, .18))
-        ..addRRect(
-          RRect.fromRectAndRadius(
-            const Rect.fromLTWH(-.27, -1.01, .42, .25),
-            const Radius.circular(.07),
-          ),
-        );
-      c.save();
-      c.clipPath(clip);
+    final view = moving
+        ? 'profile_right'
+        : air || f.pose == MonkeyPose.reach || f.pose == MonkeyPose.brace
+        ? 'three_quarter_right'
+        : f.pose == MonkeyPose.look
+        ? (math.sin(f.phase) < -.3
+              ? 'front'
+              : math.sin(f.phase) > .3
+              ? 'profile_right'
+              : 'three_quarter_right')
+        : 'front';
+    final image = heads[view];
+    if (image != null) {
+      final bounds = headBounds[view]!;
+      // Preserve each view's aspect ratio and align the neck, not PNG whitespace.
+      const height = .60;
+      final width = height * bounds.width / bounds.height;
+      c.drawImageRect(
+        image,
+        bounds,
+        Rect.fromLTWH(-width / 2, -1.02, width, height),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+    } else if (portrait != null) {
       c.drawImageRect(
         portrait,
         Rect.fromLTWH(
@@ -239,92 +259,8 @@ class CircusMonkey {
           portrait.height * .52,
         ),
         const Rect.fromLTWH(-.36, -1.01, .73, .58),
-        Paint()..filterQuality = FilterQuality.medium,
+        Paint(),
       );
-      c.restore();
-    } else {
-      c.scale(f.facing, 1);
-      c.drawOval(
-        const Rect.fromLTWH(-.24, -.89, .47, .43),
-        Paint()..color = fur,
-      );
-      c.drawOval(
-        const Rect.fromLTWH(-.24, -.89, .47, .43),
-        stroke..strokeWidth = .02,
-      );
-      c.drawOval(
-        const Rect.fromLTWH(-.26, -.76, .18, .19),
-        Paint()..color = cream,
-      );
-      c.drawOval(
-        const Rect.fromLTWH(.0, -.82, .33, .32),
-        Paint()..color = cream,
-      );
-      c.drawOval(
-        const Rect.fromLTWH(.16, -.65, .22, .12),
-        Paint()..color = cream,
-      );
-      c.drawArc(
-        const Rect.fromLTWH(.12, -.78, .09, .09),
-        math.pi,
-        .95 * math.pi,
-        false,
-        stroke..strokeWidth = .025,
-      );
-      c.drawOval(
-        const Rect.fromLTWH(.30, -.65, .05, .035),
-        Paint()..color = ink,
-      );
-      c.drawArc(
-        const Rect.fromLTWH(.20, -.62, .10, .065),
-        0,
-        math.pi,
-        false,
-        stroke..strokeWidth = .015,
-      );
-      c.drawOval(
-        const Rect.fromLTWH(.04, -.66, .07, .045),
-        Paint()..color = const Color(0xFFEE9771),
-      );
-      // Separate hat and star, same red/gold identity as the portrait.
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(-.20, -1.02, .32, .22),
-          const Radius.circular(.045),
-        ),
-        Paint()..color = const Color(0xFFE45F3C),
-      );
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(-.20, -1.02, .32, .22),
-          const Radius.circular(.045),
-        ),
-        stroke..strokeWidth = .022,
-      );
-      c.drawLine(
-        const Offset(-.22, -.82),
-        const Offset(.15, -.82),
-        Paint()
-          ..color = const Color(0xFFFFD16D)
-          ..strokeWidth = .045
-          ..strokeCap = StrokeCap.round,
-      );
-      final star = Path();
-      for (var i = 0; i < 10; i++) {
-        final a = i * math.pi / 5 - math.pi / 2;
-        final radius = i.isEven ? .052 : .025;
-        final p = Offset(
-          -.04 + math.cos(a) * radius,
-          -.92 + math.sin(a) * radius,
-        );
-        if (i == 0) {
-          star.moveTo(p.dx, p.dy);
-        } else {
-          star.lineTo(p.dx, p.dy);
-        }
-      }
-      star.close();
-      c.drawPath(star, Paint()..color = const Color(0xFFFFD16D));
     }
     c.restore();
     if (held == null) {

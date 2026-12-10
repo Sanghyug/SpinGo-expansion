@@ -105,9 +105,10 @@ class BowlStripe {
 }
 
 class CircusPainter extends CustomPainter {
-  CircusPainter(this.model, {this.monkeyImage});
+  CircusPainter(this.model, {this.monkeyImage, this.monkeyHeads = const {}});
   final CircusModel model;
   final ui.Image? monkeyImage;
+  final Map<String, ui.Image> monkeyHeads;
   static const dishColors = [
     Color(0xFFF7B09B),
     Color(0xFFF8D574),
@@ -809,7 +810,13 @@ class CircusPainter extends CustomPainter {
 
   void _drawMonkey(Canvas c, StageGeometry g, {bool handsOnly = false}) {
     final frame = monkeyFrame(g);
-    CircusMonkey.draw(c, frame, portrait: monkeyImage, handsOnly: handsOnly);
+    CircusMonkey.draw(
+      c,
+      frame,
+      portrait: monkeyImage,
+      heads: monkeyHeads,
+      handsOnly: handsOnly,
+    );
   }
 
   List<Offset> dangerTickCenters(StageGeometry g, CircusDish d) {

@@ -228,6 +228,10 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(const CircusApp(enableAudio: false));
         await tester.pump(const Duration(seconds: 4));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
         expect(find.byType(CircusIntro), findsOneWidget);
         expect(find.byType(CircusGamePage), findsNothing);
         expect(find.byKey(const Key('copyright')), findsOneWidget);
