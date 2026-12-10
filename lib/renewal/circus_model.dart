@@ -241,7 +241,13 @@ class CircusModel {
     if (state == ShowState.paused) state = _beforePause;
   }
 
-  void pointerDown(int pointer, int dish, {double x = 0, double y = 0}) {
+  void pointerDown(
+    int pointer,
+    int dish, {
+    double x = 0,
+    double y = 0,
+    bool swipeOnly = false,
+  }) {
     if (state != ShowState.playing ||
         dish < 0 ||
         dish >= dishes.length ||
@@ -256,6 +262,7 @@ class CircusModel {
       return;
     }
     final contact = _Contact(dish, x, y);
+    if (swipeOnly) contact.gesture = InputGesture.swipe;
     _contacts[pointer] = contact;
     recordInput({'event': 'selected', ..._contactTrace(pointer, contact)});
   }

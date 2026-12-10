@@ -20,7 +20,7 @@ class StageGeometry {
     return Rect.fromCenter(
       center: Offset(x(id), (baseY - 7 * scale + topY(id)) / 2),
       width: math.min(56, size.width * .16),
-      height: 64 * 1.6, // Extend by 30% of the original height on each edge.
+      height: 64,
     );
   }
 

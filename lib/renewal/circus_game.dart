@@ -118,6 +118,7 @@ class _CircusGamePageState extends State<CircusGamePage>
   Duration? _lastTick;
   ui.Image? _monkeyImage;
   final Map<String, ui.Image> _monkeyHeads = {};
+  final Set<int> _outsidePointers = {};
   bool _muted = false,
       _disposed = false,
       _exiting = false,
@@ -185,7 +186,7 @@ class _CircusGamePageState extends State<CircusGamePage>
     final previousState = game.state;
     game.advance(dt);
     if (previousState == ShowState.playing && game.state != ShowState.playing) {
-      game.cancelTouches();
+      _clearPointers();
     }
     for (final event in game.events) {
       _onEvent(event);
@@ -344,6 +345,7 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   void _clearPointers() {
+    _outsidePointers.clear();
     game.cancelTouches();
   }
 
@@ -561,6 +563,9 @@ class _CircusGamePageState extends State<CircusGamePage>
                                   ? 'outside grip'
                                   : 'inside grip',
                             });
+                            if (id == null && game.state == ShowState.playing) {
+                              _outsidePointers.add(event.pointer);
+                            }
                             if (id != null) {
                               game.pointerDown(
                                 event.pointer,
@@ -571,6 +576,30 @@ class _CircusGamePageState extends State<CircusGamePage>
                             }
                           },
                           onPointerMove: (event) {
+                            if (_outsidePointers.contains(event.pointer)) {
+                              final id = g.hitTest(event.localPosition);
+                              final previous = game.dishForPointer(
+                                event.pointer,
+                              );
+                              if (previous != id) {
+                                if (previous != null) {
+                                  game.pointerUp(event.pointer);
+                                }
+                                if (id != null) {
+                                  // Entry is a swipe, never a fresh defensive hold.
+                                  // Start at entry so travel outside the guide adds no boost.
+                                  game.pointerDown(
+                                    event.pointer,
+                                    id,
+                                    x: event.localPosition.dx,
+                                    y: event.localPosition.dy,
+                                    swipeOnly: true,
+                                  );
+                                }
+                                return;
+                              }
+                              if (id == null) return;
+                            }
                             game.pointerMoveTo(
                               event.pointer,
                               x: event.localPosition.dx,
@@ -578,9 +607,14 @@ class _CircusGamePageState extends State<CircusGamePage>
                               gameScale: s,
                             );
                           },
-                          onPointerUp: (event) => game.pointerUp(event.pointer),
-                          onPointerCancel: (event) =>
-                              game.pointerUp(event.pointer, cancelled: true),
+                          onPointerUp: (event) {
+                            _outsidePointers.remove(event.pointer);
+                            game.pointerUp(event.pointer);
+                          },
+                          onPointerCancel: (event) {
+                            _outsidePointers.remove(event.pointer);
+                            game.pointerUp(event.pointer, cancelled: true);
+                          },
                           child: CustomPaint(
                             painter: CircusPainter(
                               game,
