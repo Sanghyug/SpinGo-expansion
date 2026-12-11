@@ -84,7 +84,7 @@ void main() {
         if (page == 1) {
           await tester.tap(find.byKey(const Key('help-prev')));
           await tester.pumpAndSettle();
-          expect(find.text('막대 가이드를 좌우로 스와이프!'), findsOneWidget);
+          expect(find.text('막대 가이드를 좌우로 스와이프'), findsOneWidget);
           await tester.tap(find.byKey(const Key('help-next')));
           await tester.pumpAndSettle();
         }
@@ -94,7 +94,7 @@ void main() {
       expect(find.byType(CircusTutorial), findsNothing);
       await tester.tap(find.byKey(const Key('intro-help')));
       await ready(tester);
-      expect(find.text('막대 가이드를 좌우로 스와이프!'), findsOneWidget);
+      expect(find.text('막대 가이드를 좌우로 스와이프'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(CircusTutorial), findsNothing);
@@ -106,6 +106,53 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('tutorial swipe order, boundary clamp and buttons stay in sync', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(915, 412);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const CircusApp(enableAudio: false));
+    await ready(tester);
+    await tester.tap(find.byKey(const Key('intro-help')));
+    await ready(tester);
+    const titles = [
+      '막대 가이드를 좌우로 스와이프',
+      '느려지면 떨어져요',
+      '너무 돌리면 날아가요',
+      '사발과 쟁반도 돌려요',
+      '원숭이가 오면 꾹 눌러요',
+    ];
+    Future<void> drag(double dx) async {
+      await tester.drag(find.byKey(const Key('help-content')), Offset(dx, 0));
+      await tester.pumpAndSettle();
+    }
+
+    await drag(180);
+    expect(find.text(titles.first), findsOneWidget);
+    for (var i = 1; i < titles.length; i++) {
+      await drag(-180);
+      expect(find.text(titles[i]), findsOneWidget);
+      expect(find.byType(CircusGamePage), findsNothing);
+    }
+    await drag(-180);
+    expect(find.text(titles.last), findsOneWidget);
+    await drag(180);
+    expect(find.text(titles[3]), findsOneWidget);
+    await tester.tap(find.byKey(const Key('help-prev')));
+    await tester.pumpAndSettle();
+    expect(find.text(titles[2]), findsOneWidget);
+    await tester.drag(
+      find.byKey(const Key('help-content')),
+      const Offset(0, -70),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(titles[2]), findsOneWidget);
+    expect(find.text('다섯 개를 계속 돌려요'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets('large text tutorial keeps controls reachable', (tester) async {
     tester.view.physicalSize = const Size(640, 360);
     tester.view.devicePixelRatio = 1;

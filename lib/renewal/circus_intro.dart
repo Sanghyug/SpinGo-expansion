@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../sound_manager.dart';
 import 'circus_painter.dart';
+import 'circus_intro_art.dart';
 
 class CircusIntro extends StatefulWidget {
   const CircusIntro({
@@ -77,10 +78,22 @@ class _CircusIntroState extends State<CircusIntro> {
               return Stack(
                 children: [
                   Positioned(
+                    left: box.maxWidth * .57,
+                    bottom: 24,
+                    width: box.maxWidth * .30,
+                    height: box.maxHeight * .87,
+                    child: IgnorePointer(
+                      child: Semantics(
+                        label: '접시와 막대를 든 공연자 실루엣',
+                        child: CustomPaint(painter: BackstagePerformer()),
+                      ),
+                    ),
+                  ),
+                  Positioned(
                     left: box.maxWidth * .055,
                     top: 12,
                     bottom: 45,
-                    width: box.maxWidth * .47,
+                    width: box.maxWidth * .48,
                     child: SingleChildScrollView(
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
@@ -93,7 +106,7 @@ class _CircusIntroState extends State<CircusIntro> {
                             Text(
                               w['brand'],
                               style: TextStyle(
-                                fontSize: 66 * scale,
+                                fontSize: 74 * scale,
                                 height: 1.05,
                                 fontWeight: FontWeight.w900,
                                 color: circusCream,
@@ -107,7 +120,7 @@ class _CircusIntroState extends State<CircusIntro> {
                                 color: circusCream,
                               ),
                             ),
-                            SizedBox(height: 18 * scale),
+                            SizedBox(height: 42 * scale),
                             Text(
                               w['intro_prompt'],
                               style: TextStyle(
@@ -209,6 +222,13 @@ class CircusTutorial extends StatefulWidget {
 
 class _CircusTutorialState extends State<CircusTutorial> {
   int page = 0;
+  double swipeDistance = 0;
+  void move(int delta) {
+    final count = (widget.words['steps'] as List).length;
+    final next = (page + delta).clamp(0, count - 1);
+    if (next != page) setState(() => page = next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = widget.words;
@@ -237,47 +257,81 @@ class _CircusTutorialState extends State<CircusTutorial> {
             ),
             Expanded(
               child: LayoutBuilder(
-                builder: (context, box) => SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Column(
-                      children: [
-                        Text(
-                          step['title'],
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: circusInk,
+                builder: (context, box) => GestureDetector(
+                  key: const Key('help-content'),
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (_) => swipeDistance = 0,
+                  onHorizontalDragUpdate: (details) =>
+                      swipeDistance += details.delta.dx,
+                  onHorizontalDragEnd: (details) {
+                    final velocity = details.primaryVelocity ?? 0;
+                    if (swipeDistance.abs() >= 40 || velocity.abs() >= 350) {
+                      move(
+                        (swipeDistance.abs() >= 40 ? swipeDistance : velocity) <
+                                0
+                            ? 1
+                            : -1,
+                      );
+                    }
+                  },
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        children: [
+                          Text(
+                            step['title'],
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: circusInk,
+                            ),
                           ),
-                        ),
-                        SizedBox(
-                          height: math.max(85, box.maxHeight * .48),
-                          child: Image.asset(
-                            'assets/tutorial/${step['id']}.png',
-                            fit: BoxFit.contain,
-                            semanticLabel: step['title'],
+                          SizedBox(
+                            height: math.max(85, box.maxHeight * .48),
+                            child: switch (step['id']) {
+                              'broken_plate' => Semantics(
+                                label: '경고 후 떨어져 깨진 접시',
+                                child: const CustomPaint(
+                                  painter: TutorialDishArt(broken: true),
+                                  child: SizedBox.expand(),
+                                ),
+                              ),
+                              'bowl_tray' => Semantics(
+                                label: '막대 위의 둥근 사발과 네모난 쟁반',
+                                child: const CustomPaint(
+                                  painter: TutorialDishArt(broken: false),
+                                  child: SizedBox.expand(),
+                                ),
+                              ),
+                              _ => Image.asset(
+                                'assets/tutorial/${step['id']}.png',
+                                fit: BoxFit.contain,
+                                semanticLabel: step['title'],
+                              ),
+                            },
                           ),
-                        ),
-                        Text(
-                          step['body'],
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: circusInk,
+                          Text(
+                            step['body'],
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: circusInk,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          step['tip'],
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: circusInk,
+                          const SizedBox(height: 6),
+                          Text(
+                            step['tip'],
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: circusInk,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
+                          const SizedBox(height: 12),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -289,7 +343,7 @@ class _CircusTutorialState extends State<CircusTutorial> {
                 children: [
                   TextButton(
                     key: const Key('help-prev'),
-                    onPressed: page == 0 ? null : () => setState(() => page--),
+                    onPressed: page == 0 ? null : () => move(-1),
                     style: TextButton.styleFrom(
                       minimumSize: const Size(72, 48),
                     ),
@@ -297,11 +351,11 @@ class _CircusTutorialState extends State<CircusTutorial> {
                   ),
                   Expanded(
                     child: Semantics(
-                      label: '${page + 1} / 5',
+                      label: '${page + 1} / ${steps.length}',
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(
-                          5,
+                          steps.length,
                           (i) => Padding(
                             padding: const EdgeInsets.all(5),
                             child: Container(
@@ -323,16 +377,18 @@ class _CircusTutorialState extends State<CircusTutorial> {
                   FilledButton(
                     key: const Key('help-next'),
                     onPressed: () {
-                      if (page == 4) {
+                      if (page == steps.length - 1) {
                         Navigator.pop(context);
                       } else {
-                        setState(() => page++);
+                        move(1);
                       }
                     },
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(100, 48),
                     ),
-                    child: Text(w[page == 4 ? 'help_done' : 'help_next']),
+                    child: Text(
+                      w[page == steps.length - 1 ? 'help_done' : 'help_next'],
+                    ),
                   ),
                 ],
               ),
