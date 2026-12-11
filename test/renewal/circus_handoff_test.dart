@@ -51,7 +51,7 @@ void main() {
         ),
       );
       await ready(tester);
-      expect(find.text('접시를 돌려라!'), findsOneWidget);
+      expect(find.byKey(const Key('intro-title')), findsOneWidget);
       expect(find.byType(CircusGamePage), findsNothing);
       Future<void> save(String name) async {
         if (!const bool.fromEnvironment('SPINGO_CAPTURE')) return;

@@ -58,157 +58,142 @@ class _CircusIntroState extends State<CircusIntro> {
   @override
   Widget build(BuildContext context) => Scaffold(
     key: const Key('intro'),
-    backgroundColor: circusInk,
-    body: Stack(
-      fit: StackFit.expand,
-      children: [
-        const Image(
-          image: AssetImage('assets/intro/intro_backstage.png'),
-          fit: BoxFit.cover,
-          alignment: Alignment.centerRight,
-        ),
-        SafeArea(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final w = words;
-              if (w == null) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final scale = math.min(box.maxHeight / 450, 1.4);
-              return Stack(
-                children: [
-                  Positioned(
-                    left: box.maxWidth * .57,
-                    bottom: 24,
-                    width: box.maxWidth * .30,
-                    height: box.maxHeight * .87,
-                    child: IgnorePointer(
-                      child: Semantics(
-                        label: '접시와 막대를 든 공연자 실루엣',
-                        child: CustomPaint(painter: BackstagePerformer()),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: box.maxWidth * .055,
-                    top: 12,
-                    bottom: 45,
-                    width: box.maxWidth * .48,
-                    child: SingleChildScrollView(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: math.max(0, box.maxHeight - 70),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              w['brand'],
-                              style: TextStyle(
-                                fontSize: 74 * scale,
-                                height: 1.05,
-                                fontWeight: FontWeight.w900,
-                                color: circusCream,
-                              ),
-                            ),
-                            Text(
-                              w['subtitle'],
-                              style: TextStyle(
-                                fontSize: math.max(20, 27 * scale),
-                                fontWeight: FontWeight.bold,
-                                color: circusCream,
-                              ),
-                            ),
-                            SizedBox(height: 42 * scale),
-                            Text(
-                              w['intro_prompt'],
-                              style: TextStyle(
-                                fontSize: math.max(16, 19 * scale),
-                                color: circusCream,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            FilledButton(
-                              key: const Key('intro-start'),
-                              onPressed: starting ? null : start,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(200, 48),
-                                backgroundColor: circusCoral,
-                                foregroundColor: Colors.white,
-                              ),
-                              child: Text(
-                                starting ? '준비 중…' : w['start_button'],
-                                style: const TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            TextButton(
-                              key: const Key('intro-help'),
-                              onPressed: starting
-                                  ? null
-                                  : () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            CircusTutorial(words: w),
-                                      ),
-                                    ),
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(160, 48),
-                                foregroundColor: circusCream,
-                              ),
-                              child: Text(w['help_button']),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const Positioned(
-                    left: 16,
-                    bottom: 12,
-                    child: Text(
-                      '© 2026 BamnamuLab. All rights reserved.',
-                      key: Key('copyright'),
-                      style: TextStyle(color: circusCream, fontSize: 10),
-                    ),
-                  ),
-                  Positioned(
-                    right: 12,
-                    bottom: 4,
-                    child: IconButton(
-                      tooltip: muted ? '소리 켜기' : '소리 끄기',
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        backgroundColor: circusCream,
-                        foregroundColor: circusInk,
-                      ),
-                      onPressed: () async {
-                        if (widget.enableAudio) await SoundManager.toggleMute();
-                        if (mounted) {
-                          setState(
-                            () => muted = widget.enableAudio
-                                ? SoundManager.isMuted
-                                : !muted,
-                          );
-                        }
-                      },
-                      icon: Icon(
-                        muted
-                            ? Icons.volume_off_rounded
-                            : Icons.volume_up_rounded,
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+    backgroundColor: const Color(0xFF2D170F),
+    body: LayoutBuilder(
+      builder: (context, box) {
+        // Preserve the approved composition on every aspect ratio. Controls use
+        // the exact same fitted rectangle as the artwork, with 48px touch targets.
+        const artwork = Size(1848, 851);
+        final scale = math.min(
+          box.maxWidth / artwork.width,
+          box.maxHeight / artwork.height,
+        );
+        final origin = Offset(
+          (box.maxWidth - artwork.width * scale) / 2,
+          (box.maxHeight - artwork.height * scale) / 2,
+        );
+        Rect fitted(Rect source, {bool touch = false}) {
+          final center = origin + source.center * scale;
+          return Rect.fromCenter(
+            center: center,
+            width: touch
+                ? math.max(48, source.width * scale)
+                : source.width * scale,
+            height: touch
+                ? math.max(48, source.height * scale)
+                : source.height * scale,
+          );
+        }
+
+        Widget action(
+          String key,
+          Rect source,
+          String label,
+          VoidCallback? onPressed,
+        ) => Positioned.fromRect(
+          rect: fitted(source, touch: true),
+          child: TextButton(
+            key: Key(key),
+            onPressed: onPressed,
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.transparent,
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+              overlayColor: Colors.white.withValues(alpha: .12),
+            ),
+            child: Text(
+              label,
+              style: const TextStyle(color: Colors.transparent),
+            ),
           ),
-        ),
-      ],
+        );
+        final w = words;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fromRect(
+              rect: Rect.fromLTWH(
+                origin.dx,
+                origin.dy,
+                artwork.width * scale,
+                artwork.height * scale,
+              ),
+              child: const Image(
+                image: AssetImage('assets/intro/intro_approved.png'),
+                fit: BoxFit.fill,
+                excludeFromSemantics: true,
+              ),
+            ),
+            Positioned.fromRect(
+              rect: fitted(const Rect.fromLTWH(105, 120, 880, 150)),
+              child: Semantics(
+                key: const Key('intro-title'),
+                label: 'SpinGo : 접시를 돌려라',
+                header: true,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            action(
+              'intro-start',
+              const Rect.fromLTWH(153, 436, 416, 98),
+              starting ? '준비 중…' : '좋아, 가자!',
+              starting ? null : start,
+            ),
+            action(
+              'intro-help',
+              const Rect.fromLTWH(205, 565, 250, 65),
+              'How to play',
+              starting || w == null
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CircusTutorial(words: w),
+                      ),
+                    ),
+            ),
+            Positioned.fromRect(
+              rect: fitted(const Rect.fromLTWH(80, 780, 560, 44)),
+              child: Semantics(
+                key: const Key('copyright'),
+                label: '© 2026 BamnamuLab. All rights reserved.',
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Positioned.fromRect(
+              rect: fitted(
+                const Rect.fromLTWH(1718, 718, 108, 108),
+                touch: true,
+              ),
+              child: IconButton(
+                tooltip: muted ? '소리 켜기' : '소리 끄기',
+                style: IconButton.styleFrom(
+                  backgroundColor: circusCream,
+                  foregroundColor: circusInk,
+                  padding: EdgeInsets.zero,
+                  shape: const CircleBorder(),
+                ),
+                iconSize: math.max(24, 46 * scale),
+                onPressed: () async {
+                  if (widget.enableAudio) await SoundManager.toggleMute();
+                  if (mounted) {
+                    setState(
+                      () => muted = widget.enableAudio
+                          ? SoundManager.isMuted
+                          : !muted,
+                    );
+                  }
+                },
+                icon: Icon(
+                  muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
 }
