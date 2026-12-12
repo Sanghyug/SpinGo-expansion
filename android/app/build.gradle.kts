@@ -148,7 +148,18 @@ flutter {
     source = "../.."
 }
 
+// Explicit test-only agent for static SDK mocks on JDK 21+.
+val mockitoAgent by configurations.creating
+val mockitoCore = "org.mockito:mockito-core:5.14.2"
+
+tasks.withType<Test>().configureEach {
+    doFirst { jvmArgs("-javaagent:${mockitoAgent.singleFile.absolutePath}") }
+}
+
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation(mockitoCore)
+    mockitoAgent(mockitoCore) { isTransitive = false }
     implementation("com.google.android.gms:play-services-ads:25.5.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
     implementation("com.google.android.gms:play-services-games-v2:22.1.0")

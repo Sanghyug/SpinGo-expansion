@@ -222,7 +222,9 @@ class _CircusGamePageState extends State<CircusGamePage>
       _adMessage = null;
       _loadingReward = true;
     });
-    final loaded = await RewardedContinue.load();
+    String? diagnostic;
+    void failure(String code) => diagnostic = code;
+    final loaded = await RewardedContinue.load(onFailure: failure);
     if (!mounted || attempt != _attempt) return;
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (!loaded ||
@@ -231,7 +233,7 @@ class _CircusGamePageState extends State<CircusGamePage>
         ModalRoute.of(context)?.isCurrent != true) {
       setState(() {
         _clearOffer();
-        _adMessage = 'ad_unavailable';
+        _adMessage = _adFailureText(diagnostic);
       });
       return;
     }
@@ -239,7 +241,10 @@ class _CircusGamePageState extends State<CircusGamePage>
       _loadingReward = false;
       _showingReward = true;
     });
-    final result = await RewardedContinue.show(muted: _muted);
+    final result = await RewardedContinue.show(
+      muted: _muted,
+      onFailure: failure,
+    );
     if (!mounted || attempt != _attempt) return;
     setState(() {
       _showingReward = false;
@@ -247,10 +252,15 @@ class _CircusGamePageState extends State<CircusGamePage>
         _clearPointers();
         _lastTick = null;
       } else {
-        _adMessage = result == 'skipped' ? 'ad_skipped' : 'ad_unavailable';
+        _adMessage = result == 'skipped'
+            ? w['ad_skipped']
+            : _adFailureText(diagnostic);
       }
     });
   }
+
+  String _adFailureText(String? code) =>
+      code == null ? w['ad_unavailable'] : "${w['ad_unavailable']} ($code)";
 
   void _retryFree() {
     if (_showingReward || _exiting) return;
@@ -1109,7 +1119,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                         liveRegion: true,
                         child: Padding(
                           padding: const EdgeInsets.only(top: 5),
-                          child: label(w[_adMessage!], 13),
+                          child: label(_adMessage!, 13),
                         ),
                       ),
                     SizedBox(height: 8 * s),

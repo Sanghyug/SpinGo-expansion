@@ -225,6 +225,39 @@ void main() {
     });
   }
 
+  for (final failedStep in ['load', 'show']) {
+    testWidgets('demo $failedStep code is safe and a second tap can earn', (
+      t,
+    ) async {
+      var fail = true;
+      final code = failedStep == 'load' ? 'AD_LOAD_2' : 'AD_SHOW_3';
+      mock((call) async {
+        if (fail && call.method == failedStep) {
+          fail = false;
+          throw PlatformException(code: code, message: 'private error detail');
+        }
+        if (call.method == 'load') return true;
+        if (call.method == 'show') return 'earned';
+        return null;
+      });
+      final game = over();
+      final score = game.score;
+      await open(t, game);
+      await t.tap(offer);
+      await t.pump();
+      expect(find.textContaining('($code)'), findsOneWidget);
+      expect(find.textContaining('private error detail'), findsNothing);
+      expect(game.canContinue, isTrue);
+      expect(game.lives, 0);
+      await t.tap(offer);
+      await t.pump();
+      expect(find.textContaining('($code)'), findsNothing);
+      expect(game.lives, 1);
+      expect(game.rewardPause, isTrue);
+      expect(game.score, score);
+    });
+  }
+
   testWidgets('a free restart cancels the old load even after a double tap', (
     t,
   ) async {
