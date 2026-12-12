@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../sound_manager.dart';
 import 'circus_painter.dart';
 import 'circus_strings.dart';
+import 'rewarded_continue.dart';
 
 class CircusIntro extends StatefulWidget {
   const CircusIntro({
@@ -22,6 +23,36 @@ class CircusIntro extends StatefulWidget {
 
 class _CircusIntroState extends State<CircusIntro> {
   bool starting = false, muted = SoundManager.isMuted;
+
+  bool _privacyRequired = false;
+  bool _privacyBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshPrivacy();
+  }
+
+  Future<void> _refreshPrivacy() async {
+    final required = await RewardedContinue.privacyRequired();
+    if (mounted && _privacyRequired != required) {
+      setState(() => _privacyRequired = required);
+    }
+  }
+
+  Future<void> _privacy() async {
+    if (_privacyBusy || starting) return;
+    setState(() => _privacyBusy = true);
+    final ok = await RewardedContinue.privacy();
+    if (!mounted) return;
+    setState(() => _privacyBusy = false);
+    if (!ok) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(widget.words['privacy_error'])));
+    }
+    await _refreshPrivacy();
+  }
 
   Future<void> _chooseLanguage() async {
     final selected = await showDialog<AppLang>(
@@ -100,7 +131,9 @@ class _CircusIntroState extends State<CircusIntro> {
           foregroundColor: circusInk,
           backgroundColor: selected ? circusCoral.withValues(alpha: .16) : null,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
         child: Row(
           children: [
@@ -125,15 +158,15 @@ class _CircusIntroState extends State<CircusIntro> {
   }
 
   Future<void> start() async {
-    if (starting) return;
+    if (starting || _privacyBusy) return;
     setState(() => starting = true);
     try {
       await widget.onStart();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(widget.words['start_error'])),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(widget.words['start_error'])));
       }
     } finally {
       if (mounted) setState(() => starting = false);
@@ -152,24 +185,31 @@ class _CircusIntroState extends State<CircusIntro> {
         final printed = w.language == AppLang.ko;
         final safe = MediaQuery.paddingOf(context);
         const artwork = Size(1848, 851);
-        final scale = math.min(
-          box.maxWidth / artwork.width,
-          box.maxHeight / artwork.height,
-        );
+        // Keep the baked-in Korean buttons and the touch layer on the same
+        // safe canvas, including landscape cutouts and three-button navigation.
+        final width = math.max(0.0, box.maxWidth - safe.horizontal);
+        final height = math.max(0.0, box.maxHeight - safe.vertical);
+        final scale = math.min(width / artwork.width, height / artwork.height);
         final origin = Offset(
-          (box.maxWidth - artwork.width * scale) / 2,
-          (box.maxHeight - artwork.height * scale) / 2,
+          safe.left + (width - artwork.width * scale) / 2,
+          safe.top + (height - artwork.height * scale) / 2,
         );
         Rect fitted(Rect source, {bool touch = false}) {
           final center = origin + source.center * scale;
-          return Rect.fromCenter(
-            center: center,
-            width: touch
-                ? math.max(48, source.width * scale)
-                : source.width * scale,
-            height: touch
-                ? math.max(48, source.height * scale)
-                : source.height * scale,
+          if (!touch) {
+            return Rect.fromCenter(
+              center: center,
+              width: source.width * scale,
+              height: source.height * scale,
+            );
+          }
+          final w = math.min(width, math.max(48.0, source.width * scale));
+          final h = math.min(height, math.max(48.0, source.height * scale));
+          return Rect.fromLTWH(
+            safe.left + (center.dx - safe.left - w / 2).clamp(0.0, width - w),
+            safe.top + (center.dy - safe.top - h / 2).clamp(0.0, height - h),
+            w,
+            h,
           );
         }
 
@@ -296,7 +336,12 @@ class _CircusIntroState extends State<CircusIntro> {
             ),
             Positioned(
               top: math.max(safe.top + 6, origin.dy + 22 * scale),
-              right: math.max(safe.right + 10, origin.dx + 24 * scale),
+              right:
+                  safe.right +
+                  math.max(
+                    10,
+                    (width - artwork.width * scale) / 2 + 24 * scale,
+                  ),
               width: math.max(128, 272 * scale),
               height: math.max(48, 84 * scale),
               child: FilledButton(
@@ -331,6 +376,31 @@ class _CircusIntroState extends State<CircusIntro> {
                 ),
               ),
             ),
+            if (_privacyRequired)
+              Positioned(
+                top:
+                    math.max(safe.top + 6, origin.dy + 22 * scale) +
+                    math.max(48, 84 * scale) +
+                    5,
+                right:
+                    safe.right +
+                    math.max(
+                      10,
+                      (width - artwork.width * scale) / 2 + 24 * scale,
+                    ),
+                width: math.max(128, 272 * scale),
+                height: 44,
+                child: FilledButton(
+                  key: const Key('intro-privacy'),
+                  onPressed: starting || _privacyBusy ? null : _privacy,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: circusCream,
+                    foregroundColor: circusInk,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: FittedBox(child: Text(w['privacy_options'])),
+                ),
+              ),
             Positioned.fromRect(
               rect: fitted(
                 const Rect.fromLTWH(1718, 718, 108, 108),

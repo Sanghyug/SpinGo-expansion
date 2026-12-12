@@ -9,6 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var rewarded: RewardedContinue? = null
     private var leaderboardRequest = 0
     private val playGamesConfigured get() = getString(R.string.play_games_project_id).isNotBlank()
 
@@ -19,6 +20,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        rewarded = RewardedContinue(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "spingo/leaderboard")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -41,6 +43,12 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        rewarded?.dispose()
+        rewarded = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     private fun showLeaderboard(
         id: String, score: Long, interactive: Boolean, result: MethodChannel.Result
     ) {
@@ -54,6 +62,12 @@ class MainActivity : FlutterActivity() {
                 return
             }
             val boards = PlayGames.getLeaderboardsClient(this)
+            // Do not put a leaderboard activity on top of the continue offer.
+            if (!interactive) {
+                boards.submitScore(id, score)
+                result.success(true)
+                return
+            }
             boards.submitScoreImmediate(id, score).continueWithTask { submitted ->
                 submitted.getResult()
                 boards.getLeaderboardIntent(id)

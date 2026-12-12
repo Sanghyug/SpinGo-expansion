@@ -169,6 +169,33 @@ class CircusModel {
   MonkeyPhase monkey = MonkeyPhase.backstage;
   int target = -1, lives = 3, bonus = 0, transformations = 0;
   int? failedDish;
+  bool _continued = false;
+  bool get canContinue =>
+      state == ShowState.gameOver && lives == 0 && !_continued;
+  bool _rewardPause = false;
+  bool get rewardPause => _rewardPause;
+
+  /// The player must be back at the controls before the simulation resumes.
+  /// Preserve the score, time, schedule, dish kinds and accumulated swipe bonus.
+  bool grantContinue() {
+    if (!canContinue) return false;
+    _continued = true;
+    lives = 1;
+    cancelTouches();
+    for (final dish in dishes) {
+      dish.reseat();
+    }
+    failedDish = null;
+    recoveryTime = 0;
+    notice = null;
+    noticeSlot = -1;
+    noticeTime = 0;
+    _beforePause = ShowState.playing;
+    state = ShowState.paused;
+    _rewardPause = true;
+    return true;
+  }
+
   double elapsed = 0, animationTime = 0, monkeyTime = 0;
   double nextMonkeyAt = firstMonkeyAt, recoveryTime = 0, holdProgress = 0;
   double _swipeRemainder = 0;
@@ -213,6 +240,8 @@ class CircusModel {
     state = ShowState.ready;
     _beforePause = ShowState.playing;
     lives = 3;
+    _continued = false;
+    _rewardPause = false;
     elapsed = 0;
     animationTime = 0;
     bonus = 0;
@@ -242,7 +271,9 @@ class CircusModel {
   }
 
   void resume() {
-    if (state == ShowState.paused) state = _beforePause;
+    if (state != ShowState.paused) return;
+    _rewardPause = false;
+    state = _beforePause;
   }
 
   void pointerDown(

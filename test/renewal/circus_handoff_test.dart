@@ -9,6 +9,7 @@ import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_intro.dart';
 import 'package:spingo/renewal/circus_monkey.dart';
 import 'package:spingo/renewal/circus_painter.dart';
+import 'package:spingo/renewal/circus_strings.dart' show AppLang;
 
 Future<void> ready(WidgetTester tester) async {
   for (var i = 0; i < 30; i++) {
@@ -28,7 +29,13 @@ Future<void> ready(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({'app_language': 'ko'}));
+  setUp(() {
+    // A cached string Future can belong to the previous widget test's clock.
+    for (final lang in AppLang.values) {
+      rootBundle.evict('assets/intro/strings_${lang.name}.json');
+    }
+    SharedPreferences.setMockInitialValues({'app_language': 'ko'});
+  });
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();

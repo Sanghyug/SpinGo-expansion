@@ -11,6 +11,7 @@ import 'circus_model.dart';
 import 'circus_painter.dart';
 import 'circus_intro.dart';
 import 'circus_strings.dart';
+import 'rewarded_continue.dart';
 
 class CircusApp extends StatefulWidget {
   const CircusApp({super.key, this.enableAudio = true});
@@ -72,9 +73,7 @@ class _CircusAppState extends State<CircusApp> {
           useMaterial3: true,
         ),
         home: words == null
-            ? const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              )
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
             : CircusHome(
                 enableAudio: widget.enableAudio,
                 words: words,
@@ -200,6 +199,67 @@ class _CircusGamePageState extends State<CircusGamePage>
   Future<void> _audioQueue = Future.value();
   static const _leaderboard = MethodChannel('spingo/leaderboard');
   bool _openingLeaderboard = false;
+  int _attempt = 0;
+  bool _loadingReward = false, _showingReward = false;
+  String? _adMessage;
+
+  void _clearOffer() {
+    _attempt++;
+    if (_loadingReward) unawaited(RewardedContinue.cancel());
+    _loadingReward = false;
+    _adMessage = null;
+  }
+
+  Future<void> _watchAd() async {
+    if (!game.canContinue || _loadingReward || _showingReward || _exiting) {
+      return;
+    }
+    final attempt = ++_attempt;
+    setState(() {
+      _adMessage = null;
+      _loadingReward = true;
+    });
+    final loaded = await RewardedContinue.load();
+    if (!mounted || attempt != _attempt) return;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (!loaded ||
+        !game.canContinue ||
+        (lifecycle != null && lifecycle != AppLifecycleState.resumed) ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      setState(() {
+        _clearOffer();
+        _adMessage = 'ad_unavailable';
+      });
+      return;
+    }
+    setState(() {
+      _loadingReward = false;
+      _showingReward = true;
+    });
+    final result = await RewardedContinue.show(muted: _muted);
+    if (!mounted || attempt != _attempt) return;
+    setState(() {
+      _showingReward = false;
+      if (result == 'earned' && game.grantContinue()) {
+        _clearPointers();
+        _lastTick = null;
+      } else {
+        _adMessage = result == 'skipped' ? 'ad_skipped' : 'ad_unavailable';
+      }
+    });
+  }
+
+  void _retryFree() {
+    if (_showingReward || _exiting) return;
+    _cancelLeaderboard();
+    setState(() {
+      _clearOffer();
+      _clearPointers();
+      game.reset();
+      game.start();
+    });
+  }
+
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -385,9 +445,9 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   void _leaderboardUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(w['leaderboard_error'])),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(w['leaderboard_error'])));
   }
 
   void _cancelLeaderboard() {
@@ -402,7 +462,9 @@ class _CircusGamePageState extends State<CircusGamePage>
 
   Future<void> _exitShow() async {
     if (_exiting) return;
+    if (_showingReward) return;
     _exiting = true;
+    _clearOffer();
     _cancelLeaderboard();
     setState(() {
       _clearPointers();
@@ -481,7 +543,8 @@ class _CircusGamePageState extends State<CircusGamePage>
   }
 
   Future<void> _confirmExit() async {
-    if (_exiting) return;
+    if (_exiting || _showingReward) return;
+    _clearOffer();
     final running =
         game.state == ShowState.playing || game.state == ShowState.recovering;
     _pause();
@@ -531,6 +594,7 @@ class _CircusGamePageState extends State<CircusGamePage>
   @override
   void dispose() {
     _disposed = true;
+    _clearOffer();
     _cancelLeaderboard();
     _ticker.dispose();
     _clearPointers();
@@ -545,7 +609,7 @@ class _CircusGamePageState extends State<CircusGamePage>
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: widget.onExit == null,
+    canPop: widget.onExit == null && !_showingReward,
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop && widget.onExit != null) _confirmExit();
     },
@@ -835,7 +899,10 @@ class _CircusGamePageState extends State<CircusGamePage>
                 ),
               ),
               Text(
-                w['act'].replaceAll('{act}', game.act.toString().padLeft(2, '0')),
+                w['act'].replaceAll(
+                  '{act}',
+                  game.act.toString().padLeft(2, '0'),
+                ),
                 style: TextStyle(
                   fontSize: 8 * s,
                   fontWeight: FontWeight.w800,
@@ -932,9 +999,152 @@ class _CircusGamePageState extends State<CircusGamePage>
     ),
   );
 
+  Widget _results(double scale) {
+    final offer = RewardedContinue.supported && game.canContinue;
+    final s = scale.clamp(.83, 1.45);
+    final radius = BorderRadius.circular(15 * s);
+    Widget label(String text, double size, {Color color = circusInk}) =>
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            maxLines: 1,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: size * s,
+              color: color,
+            ),
+          ),
+        );
+    return Positioned.fill(
+      child: ColoredBox(
+        color: const Color(0x66512516),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Container(
+              width: 375 * s,
+              padding: EdgeInsets.fromLTRB(20 * s, 15 * s, 20 * s, 4 * s),
+              decoration: BoxDecoration(
+                color: circusCream,
+                borderRadius: BorderRadius.circular(24 * s),
+                border: Border.all(color: circusInk, width: 3 * s),
+                boxShadow: [
+                  BoxShadow(
+                    color: circusInk.withValues(alpha: .3),
+                    offset: Offset(0, 7 * s),
+                    blurRadius: 10 * s,
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  label(w['over_title'], 22),
+                  SizedBox(height: 3 * s),
+                  label(w.result(game.score, game.elapsed.toInt()), 15),
+                  SizedBox(height: 12 * s),
+                  if (offer) ...[
+                    OutlinedButton(
+                      key: const Key('reward-continue'),
+                      onPressed: _loadingReward || _showingReward
+                          ? null
+                          : _watchAd,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: const Color(0xffffdf92),
+                        shape: RoundedRectangleBorder(borderRadius: radius),
+                        side: BorderSide(color: circusInk, width: 1.5 * s),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10 * s,
+                          vertical: 7 * s,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.ondemand_video_rounded,
+                            color: circusInk,
+                            size: 25 * s,
+                          ),
+                          SizedBox(width: 8 * s),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                label(
+                                  w[_loadingReward || _showingReward
+                                      ? 'ad_loading'
+                                      : 'ad_watch'],
+                                  16,
+                                ),
+                                label(w['ad_reward'], 12.5),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: 8 * s),
+                          Icon(
+                            Icons.favorite_rounded,
+                            color: const Color(0xffbe382a),
+                            size: 23 * s,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_adMessage != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: label(w[_adMessage!], 13),
+                        ),
+                      ),
+                    SizedBox(height: 8 * s),
+                  ],
+                  FilledButton(
+                    key: const Key('primary-action'),
+                    onPressed: _showingReward ? null : _retryFree,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xffb53f2c),
+                      minimumSize: Size(0, 48 * s),
+                      shape: RoundedRectangleBorder(borderRadius: radius),
+                      side: BorderSide(color: circusInk, width: 1.5 * s),
+                    ),
+                    child: label(w['retry_free'], 16, color: Colors.white),
+                  ),
+                  Row(
+                    children: [
+                      if (_isAndroid && widget.allowScoreSubmission)
+                        Expanded(
+                          child: TextButton(
+                            onPressed: _showingReward
+                                ? null
+                                : () {
+                                    setState(_clearOffer);
+                                    _showLeaderboard(interactive: true);
+                                  },
+                            child: label(w['leaderboard'], 14),
+                          ),
+                        ),
+                      Expanded(
+                        child: TextButton(
+                          onPressed: _showingReward ? null : _exitShow,
+                          child: label(w['exit_show'], 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _overlay(double s) {
-    final ready = game.state == ShowState.ready,
-        over = game.state == ShowState.gameOver;
+    if (game.state == ShowState.gameOver) return _results(s);
+    final ready = game.state == ShowState.ready;
     return Positioned.fill(
       child: ColoredBox(
         color: const Color(0xFF66372D).withValues(alpha: .22),
@@ -960,8 +1170,8 @@ class _CircusGamePageState extends State<CircusGamePage>
                 Text(
                   ready
                       ? w['ready_title']
-                      : over
-                      ? w['over_title']
+                      : game.rewardPause
+                      ? w['ad_earned']
                       : w['pause_title'],
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -974,7 +1184,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                 Text(
                   ready
                       ? w['ready_detail']
-                      : over
+                      : game.rewardPause
                       ? w.result(game.score, game.elapsed.toInt())
                       : w['pause_detail'],
                   textAlign: TextAlign.center,
@@ -1006,23 +1216,9 @@ class _CircusGamePageState extends State<CircusGamePage>
                         side: BorderSide(color: circusInk, width: 1.5 * s),
                       ),
                     ),
-                    onPressed: ready
-                        ? _start
-                        : over
-                        ? () {
-                            _cancelLeaderboard();
-                            setState(() {
-                              game.reset();
-                              game.start();
-                            });
-                          }
-                        : _resume,
+                    onPressed: ready ? _start : _resume,
                     child: Text(
-                      ready
-                          ? w['show_start']
-                          : over
-                          ? w['retry']
-                          : w['resume'],
+                      ready ? w['show_start'] : w['resume'],
                       style: TextStyle(
                         fontSize: 15 * s,
                         fontWeight: FontWeight.w800,
@@ -1031,19 +1227,9 @@ class _CircusGamePageState extends State<CircusGamePage>
                   ),
                 ),
                 if (!ready)
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    children: [
-                      if (over && _isAndroid)
-                        TextButton(
-                          onPressed: () => _showLeaderboard(interactive: true),
-                          child: Text(w['leaderboard']),
-                        ),
-                      TextButton(
-                        onPressed: over ? _exitShow : _confirmExit,
-                        child: Text(w['exit_show']),
-                      ),
-                    ],
+                  TextButton(
+                    onPressed: _confirmExit,
+                    child: Text(w['exit_show']),
                   ),
               ],
             ),

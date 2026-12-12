@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spingo/renewal/circus_game.dart';
@@ -52,7 +53,13 @@ Map<String, Object?> simulate(double scale, {bool input = false}) {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({'app_language': 'ko'}));
+  setUp(() {
+    // A cached string Future can belong to the previous widget test's clock.
+    for (final lang in AppLang.values) {
+      rootBundle.evict('assets/intro/strings_${lang.name}.json');
+    }
+    SharedPreferences.setMockInitialValues({'app_language': 'ko'});
+  });
 
   late CircusStrings ko;
   setUpAll(() async {
