@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play Games Services export for SpinGo World Ranking. -->
+<resources>
+    <string name="app_id" translatable="false">538701525871</string>
+    <string name="package_name" translatable="false">com.bamnamulab.spingo</string>
+    <string name="leaderboard_spingo_world_ranking" translatable="false">CgkI7-bz6NYPEAIQAQ</string>
+</resources>

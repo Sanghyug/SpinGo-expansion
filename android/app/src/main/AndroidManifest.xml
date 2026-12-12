@@ -44,7 +44,11 @@
         </activity>
         <meta-data
             android:name="com.google.android.gms.games.APP_ID"
-            android:value="@string/play_games_project_id" />
+            android:value="@string/app_id" />
+        <!-- Only the Play package is registered with Games Services. -->
+        <provider
+            android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+            android:enabled="${spingoGamesEnabled}" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

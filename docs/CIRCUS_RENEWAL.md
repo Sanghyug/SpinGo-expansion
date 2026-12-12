@@ -93,9 +93,9 @@ flutter run -d chrome -t lib/legacy_main.dart
 
 ## Android 전체 점수판
 
-1. Play Console에서 SpinGo의 Play 게임즈 서비스 설정을 연다. 기존 프로젝트와 순위표가 있으면 재사용한다. 새로 만들 때는 정수 기준으로 점수가 높을수록 순위가 높도록 설정한다.
-2. Google Play 배포본은 패키지 `com.bamnamulab.spingo`와 **Play 앱 서명 인증서 SHA-1**로 Android 사용자 인증 정보를 연결한다. 로컬 APK의 패키지와 서명이 다르면 그 조합에 맞는 별도 Android 인증 정보가 필요하다. 테스트용 프로필 APK는 패키지 끝에 `.adtest`가 붙는다. 비공개 게임 서비스의 테스터도 등록한다.
-3. 사용자 홈의 Gradle 설정 파일에 `spingoPlayGamesProjectId`(숫자로 된 게임즈 서비스 프로젝트 ID)와 `spingoLeaderboardId`(해당 순위표 ID)를 넣는다. 이전 방식인 `--dart-define=SPINGO_LEADERBOARD_ID=...`를 함께 주면 그 값이 우선한다. Android는 사전 검사와 실행에 같은 값을 사용한다. 잘못된 계정이나 다른 게임의 유효한 ID는 형식 검사만으로 감지할 수 없다.
+1. Play Console에서 저장한 **SpinGo World Ranking**은 정수 점수를 높은 순서로 표시한다. 앱은 결과 화면에서 전체 기간의 공개 순위표를 요청한다. 프로젝트 번호, 패키지명, 순위표 ID는 [Play Console에서 내보낸 XML](../android/app/src/main/res/values/games-ids.xml)에서 읽는다. CSV를 따로 설치할 필요가 없다. 기존 `spingoPlayGamesProjectId`, `spingoLeaderboardId`, `SPINGO_LEADERBOARD_ID`가 XML과 다르면 빌드가 중단된다. 예전 설정을 제거하고 다시 빌드한다.
+2. Play Games 서비스 설정에서 Android 사용자 인증 정보가 패키지 `com.bamnamulab.spingo`와 **Play 앱 서명 인증서 SHA-1**에 연결되어 저장됐는지 확인한다. Play에서 배포된 앱은 Google이 서명한다. AAB 업로드 인증서와 구분한다. 디버그 및 프로필 앱은 패키지가 달라 게임 서비스 연결을 끈다.
+3. [내부 테스트용 AAB](REWARDED_CONTINUE.md#play-내부-테스트용-aab)를 사용한다. 같은 계정을 Play 앱의 내부 테스트 대상과 미게시 게임 서비스 테스터에 허용하고, OAuth가 테스트 상태라면 Google 인증 플랫폼의 테스트 사용자도 확인한다. 휴대폰에서 해당 계정으로 내부 테스트 참여 링크를 열고 Play 스토어를 통해 설치한다.
 4. 앱 서명과 연결된 테스터 계정으로 2회 플레이한다. 게임 종료 시에는 로그인된 경우에만 조용히 점수를 보낸다. **전체 점수판**을 누른 경우에만 로그인 시도와 순위표 화면 전환을 허용한다. 자동 제출 중 탭도 동작해야 한다. 점수판을 닫아도 무료 재시작과 광고 선택권은 유지된다. 광고 보상 후 이어 한 판에서 더 높은 점수를 내고 다시 종료했을 때 그 점수가 표시되는지 확인한다.
 5. 로그인 실패, 인터넷 단절, 광고 선택, 재시작, 나가기, 점수판 연속 탭을 점검한다. 무료 재시작 후 뒤늦게 점수판이 열리면 안 된다. 공개 전 게임 서비스의 게시 상태와 실제 앱의 대상 연령, 광고 및 데이터 보안 정보를 별도 확인한다.
 

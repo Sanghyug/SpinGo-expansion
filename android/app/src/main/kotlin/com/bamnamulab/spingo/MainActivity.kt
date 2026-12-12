@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.os.Bundle
 import com.google.android.gms.games.PlayGames
 import com.google.android.gms.games.PlayGamesSdk
+import com.google.android.gms.games.leaderboard.LeaderboardVariant
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,9 +12,10 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var rewarded: RewardedContinue? = null
     private var leaderboardRequest = 0
-    private val leaderboardId get() = getString(R.string.play_games_leaderboard_id)
+    private val leaderboardId get() = getString(R.string.leaderboard_spingo_world_ranking)
     private val playGamesConfigured get() =
-        getString(R.string.play_games_project_id).isNotBlank() && leaderboardId.isNotBlank()
+        packageName == getString(R.string.package_name) &&
+            getString(R.string.app_id).isNotBlank() && leaderboardId.isNotBlank()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,7 +78,9 @@ class MainActivity : FlutterActivity() {
             }
             boards.submitScoreImmediate(id, score).continueWithTask { submitted ->
                 submitted.getResult()
-                boards.getLeaderboardIntent(id)
+                boards.getLeaderboardIntent(
+                    id, LeaderboardVariant.TIME_SPAN_ALL_TIME, LeaderboardVariant.COLLECTION_PUBLIC
+                )
             }.addOnCompleteListener { board ->
                 if (active() && board.isSuccessful && hasWindowFocus()) {
                     try {
