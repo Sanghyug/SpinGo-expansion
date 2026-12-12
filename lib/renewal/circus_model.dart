@@ -8,6 +8,8 @@ enum InputGesture { candidate, hold, swipe }
 
 enum MonkeyPhase { backstage, warning, entering, shaking, leaving }
 
+enum ShowNotice { bowl, tray, defended, flew, fell }
+
 enum ShowEvent {
   started,
   transformed,
@@ -170,7 +172,8 @@ class CircusModel {
   double elapsed = 0, animationTime = 0, monkeyTime = 0;
   double nextMonkeyAt = firstMonkeyAt, recoveryTime = 0, holdProgress = 0;
   double _swipeRemainder = 0;
-  String notice = '';
+  ShowNotice? notice;
+  int noticeSlot = -1;
   double noticeTime = 0;
 
   static const firstMonkeyAt = 93.0;
@@ -222,7 +225,8 @@ class CircusModel {
     _lastDecorationCycle = -1;
     recoveryTime = 0;
     failedDish = null;
-    notice = '';
+    notice = null;
+    noticeSlot = -1;
     noticeTime = 0;
     holdProgress = 0;
     _swipeRemainder = 0;
@@ -467,8 +471,8 @@ class CircusModel {
       dishes[slot].transform(kind);
       transformations++;
       bonus += 100;
-      notice =
-          '${slot + 1}번이 ${kind == DishKind.bowl ? '사발' : '쟁반'}로! 무게와 속도가 달라요';
+      notice = kind == DishKind.bowl ? ShowNotice.bowl : ShowNotice.tray;
+      noticeSlot = slot;
       noticeTime = 3.5;
       events.add(ShowEvent.transformed);
     }
@@ -566,7 +570,7 @@ class CircusModel {
         _updateHoldProgress();
         if (holdProgress >= 1) {
           bonus += 150;
-          notice = '잘 막았어요! +150';
+          notice = ShowNotice.defended;
           noticeTime = 2;
           monkeyDefended = true;
           events.add(ShowEvent.defended);
@@ -619,7 +623,7 @@ class CircusModel {
     recoveryTime = 0;
     state = ShowState.recovering;
     cancelTouches();
-    notice = flew ? '앗, 너무 빨라서 날아갔어요!' : '앗, 느려져서 떨어졌어요!';
+    notice = flew ? ShowNotice.flew : ShowNotice.fell;
     noticeTime = 3;
     monkey = MonkeyPhase.backstage;
     target = -1;

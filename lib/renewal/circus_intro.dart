@@ -1,16 +1,19 @@
-import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../sound_manager.dart';
 import 'circus_painter.dart';
+import 'circus_strings.dart';
 
 class CircusIntro extends StatefulWidget {
   const CircusIntro({
     super.key,
+    required this.words,
+    required this.onLanguage,
     required this.onStart,
     this.enableAudio = true,
   });
+  final CircusStrings words;
+  final ValueChanged<AppLang> onLanguage;
   final Future<void> Function() onStart;
   final bool enableAudio;
   @override
@@ -19,23 +22,34 @@ class CircusIntro extends StatefulWidget {
 
 class _CircusIntroState extends State<CircusIntro> {
   bool starting = false, muted = SoundManager.isMuted;
-  Map<String, dynamic>? words;
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
 
-  Future<void> load() async {
-    final data =
-        jsonDecode(
-              await rootBundle.loadString(
-                'assets/intro/strings_ko.json',
-                cache: false,
-              ),
-            )
-            as Map<String, dynamic>;
-    if (mounted) setState(() => words = data);
+  Future<void> _chooseLanguage() async {
+    final selected = await showDialog<AppLang>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        backgroundColor: circusCream,
+        title: Text(
+          widget.words['language_title'],
+          style: const TextStyle(color: circusInk, fontWeight: FontWeight.bold),
+        ),
+        children: [
+          for (final language in AppLang.values)
+            ListTile(
+              key: Key('language-${language.name}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              selected: widget.words.language == language,
+              selectedColor: circusInk,
+              selectedTileColor: circusCoral.withValues(alpha: .12),
+              title: Text(language.label),
+              trailing: widget.words.language == language
+                  ? const Icon(Icons.check_rounded, color: circusInk)
+                  : null,
+              onTap: () => Navigator.pop(context, language),
+            ),
+        ],
+      ),
+    );
+    if (mounted && selected != null) widget.onLanguage(selected);
   }
 
   Future<void> start() async {
@@ -46,7 +60,7 @@ class _CircusIntroState extends State<CircusIntro> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('무대를 준비하지 못했어요. 다시 눌러 주세요.')),
+          SnackBar(content: Text(widget.words['start_error'])),
         );
       }
     } finally {
@@ -60,8 +74,11 @@ class _CircusIntroState extends State<CircusIntro> {
     backgroundColor: const Color(0xFF2D170F),
     body: LayoutBuilder(
       builder: (context, box) {
-        // Preserve the approved composition on every aspect ratio. Controls use
-        // the exact same fitted rectangle as the artwork, with 48px touch targets.
+        // Korean lettering is part of the approved art. Other languages use
+        // the text-free curtain with live labels on the same coordinate grid.
+        final w = widget.words;
+        final printed = w.language == AppLang.ko;
+        final safe = MediaQuery.paddingOf(context);
         const artwork = Size(1848, 851);
         final scale = math.min(
           box.maxWidth / artwork.width,
@@ -84,68 +101,103 @@ class _CircusIntroState extends State<CircusIntro> {
           );
         }
 
+        Widget caption(String text, double size, {bool bold = false}) => Text(
+          text,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: size,
+            color: const Color(0xFFFFF5DE),
+            fontWeight: bold ? FontWeight.w900 : FontWeight.w500,
+            height: 1.2,
+          ),
+        );
+
         Widget action(
           String key,
           Rect source,
           String label,
-          VoidCallback? onPressed,
-        ) => Positioned.fromRect(
+          VoidCallback? onPressed, {
+          bool primary = false,
+        }) => Positioned.fromRect(
           rect: fitted(source, touch: true),
           child: TextButton(
             key: Key(key),
             onPressed: onPressed,
             style: TextButton.styleFrom(
-              foregroundColor: Colors.transparent,
+              backgroundColor: !printed && primary ? circusCoral : null,
               padding: EdgeInsets.zero,
               minimumSize: Size.zero,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
+              shape: const StadiumBorder(),
               overlayColor: Colors.white.withValues(alpha: .12),
             ),
-            child: Text(
-              label,
-              style: const TextStyle(color: Colors.transparent),
-            ),
+            child: printed
+                ? Text(label, style: const TextStyle(color: Colors.transparent))
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: caption(
+                      label,
+                      math.max(14, (primary ? 43 : 34) * scale),
+                      bold: primary,
+                    ),
+                  ),
           ),
         );
-        final w = words;
+
         return Stack(
           fit: StackFit.expand,
           children: [
             Positioned.fromRect(
-              rect: Rect.fromLTWH(
-                origin.dx,
-                origin.dy,
-                artwork.width * scale,
-                artwork.height * scale,
-              ),
-              child: const Image(
-                image: AssetImage('assets/intro/intro_approved.png'),
-                fit: BoxFit.fill,
+              rect: fitted(Offset.zero & artwork),
+              child: Image(
+                image: AssetImage(
+                  printed
+                      ? 'assets/intro/intro_approved.png'
+                      : 'assets/intro/intro_backstage.png',
+                ),
+                fit: printed ? BoxFit.fill : BoxFit.cover,
                 excludeFromSemantics: true,
               ),
             ),
             Positioned.fromRect(
-              rect: fitted(const Rect.fromLTWH(105, 120, 880, 150)),
+              rect: fitted(const Rect.fromLTWH(105, 120, 980, 150)),
               child: Semantics(
                 key: const Key('intro-title'),
-                label: 'SpinGo : 접시를 돌려라',
+                label: w['title_full'],
                 header: true,
-                child: const SizedBox.expand(),
+                excludeSemantics: true,
+                child: printed
+                    ? const SizedBox.expand()
+                    : FittedBox(
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            caption(w['brand'], 124, bold: true),
+                            caption(' : ${w['subtitle']}', 54, bold: true),
+                          ],
+                        ),
+                      ),
               ),
             ),
+            if (!printed)
+              Positioned.fromRect(
+                rect: fitted(const Rect.fromLTWH(120, 342, 482, 50)),
+                child: FittedBox(child: caption(w['intro_prompt'], 38)),
+              ),
             action(
               'intro-start',
               const Rect.fromLTWH(153, 436, 416, 98),
-              starting ? '준비 중…' : '좋아, 가자!',
+              starting ? w['starting'] : w['start_button'],
               starting ? null : start,
+              primary: true,
             ),
             action(
               'intro-help',
-              const Rect.fromLTWH(205, 565, 250, 65),
-              'How to play',
-              starting || w == null
+              printed
+                  ? const Rect.fromLTWH(205, 565, 250, 65)
+                  : const Rect.fromLTWH(185, 601, 352, 74),
+              w['help_button'],
+              starting
                   ? null
                   : () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -158,7 +210,53 @@ class _CircusIntroState extends State<CircusIntro> {
               child: Semantics(
                 key: const Key('copyright'),
                 label: '© 2026 BamnamuLab. All rights reserved.',
-                child: const SizedBox.expand(),
+                excludeSemantics: true,
+                child: printed
+                    ? const SizedBox.expand()
+                    : FittedBox(
+                        alignment: Alignment.centerLeft,
+                        child: caption(
+                          '© 2026 BamnamuLab. All rights reserved.',
+                          22,
+                        ),
+                      ),
+              ),
+            ),
+            Positioned(
+              top: math.max(safe.top + 6, origin.dy + 22 * scale),
+              right: math.max(safe.right + 10, origin.dx + 24 * scale),
+              width: math.max(128, 272 * scale),
+              height: math.max(48, 84 * scale),
+              child: FilledButton(
+                key: const Key('intro-language'),
+                onPressed: starting ? null : _chooseLanguage,
+                style: FilledButton.styleFrom(
+                  backgroundColor: circusCream,
+                  foregroundColor: circusInk,
+                  side: BorderSide(
+                    color: circusInk,
+                    width: math.max(1, 3 * scale),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: const StadiumBorder(),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.language, size: math.max(20, 42 * scale)),
+                      SizedBox(width: math.max(6, 12 * scale)),
+                      Text(
+                        w['language'],
+                        style: TextStyle(
+                          fontSize: math.max(14, 32 * scale),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
             Positioned.fromRect(
@@ -167,7 +265,7 @@ class _CircusIntroState extends State<CircusIntro> {
                 touch: true,
               ),
               child: IconButton(
-                tooltip: muted ? '소리 켜기' : '소리 끄기',
+                tooltip: w[muted ? 'sound_on' : 'sound_off'],
                 style: IconButton.styleFrom(
                   backgroundColor: circusCream,
                   foregroundColor: circusInk,
@@ -199,7 +297,7 @@ class _CircusIntroState extends State<CircusIntro> {
 
 class CircusTutorial extends StatefulWidget {
   const CircusTutorial({super.key, required this.words});
-  final Map<String, dynamic> words;
+  final CircusStrings words;
   @override
   State<CircusTutorial> createState() => _CircusTutorialState();
 }
@@ -208,7 +306,7 @@ class _CircusTutorialState extends State<CircusTutorial> {
   int page = 0;
   double swipeDistance = 0;
   void move(int delta) {
-    final count = (widget.words['steps'] as List).length;
+    final count = widget.words.steps.length;
     final next = (page + delta).clamp(0, count - 1);
     if (next != page) setState(() => page = next);
   }
@@ -216,7 +314,7 @@ class _CircusTutorialState extends State<CircusTutorial> {
   @override
   Widget build(BuildContext context) {
     final w = widget.words;
-    final steps = w['steps'] as List<dynamic>;
+    final steps = w.steps;
     final step = steps[page] as Map<String, dynamic>;
     return Scaffold(
       backgroundColor: circusCream,
@@ -226,10 +324,10 @@ class _CircusTutorialState extends State<CircusTutorial> {
             Row(
               children: [
                 const SizedBox(width: 16),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'How to play',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    w['help_button'],
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 TextButton(
@@ -275,7 +373,7 @@ class _CircusTutorialState extends State<CircusTutorial> {
                           SizedBox(
                             height: math.max(85, box.maxHeight * .48),
                             child: Image.asset(
-                              'assets/tutorial/${step['id']}.png',
+                              'assets/tutorial/${step['art'] ?? step['id']}.png',
                               fit: BoxFit.contain,
                               semanticLabel: step['imageLabel'],
                             ),

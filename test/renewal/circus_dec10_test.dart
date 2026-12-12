@@ -8,6 +8,7 @@ import 'package:spingo/renewal/circus_intro.dart';
 import 'package:spingo/renewal/circus_model.dart';
 import 'package:spingo/renewal/circus_monkey.dart';
 import 'package:spingo/renewal/circus_painter.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 import 'package:spingo/renewal/monkey_voice_gate.dart';
 
 Map<String, Object?> simulate(double scale, {bool input = false}) {
@@ -50,6 +51,12 @@ Map<String, Object?> simulate(double scale, {bool input = false}) {
 }
 
 void main() {
+  late CircusStrings ko;
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    ko = await CircusStrings.load(AppLang.ko);
+  });
+
   test(
     'single friction scale gives 25% more no-input time and warning uses same decay',
     () {
@@ -150,7 +157,7 @@ void main() {
     () {
       final g = CircusModel()..start();
       final geometry = StageGeometry(const Size(915, 412));
-      final painter = CircusPainter(g);
+      final painter = CircusPainter(g, words: ko);
       final scales = <double>[];
       for (final elapsed in [0.0, 35.0, 65.0]) {
         g.elapsed = elapsed;
@@ -199,7 +206,7 @@ void main() {
       ]) {
         final g = CircusModel()..start();
         final geometry = StageGeometry(size);
-        final p = CircusPainter(g);
+        final p = CircusPainter(g, words: ko);
         for (final d in g.dishes) {
           for (final kind in DishKind.values) {
             d.kind = kind;

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
 import 'package:spingo/renewal/circus_painter.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 
 void save(String name, Object data) {
   Directory('build/input-verification').createSync(recursive: true);
@@ -27,6 +28,12 @@ CircusModel attacked(int target) => CircusModel()
   ..target = target;
 
 void main() {
+  late CircusStrings ko;
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    ko = await CircusStrings.load(AppLang.ko);
+  });
+
   test('hold must end immediately once intentional swipe begins', () {
     final g = attacked(4)..pointerDown(11, 4);
     advance(g, .3);
@@ -228,7 +235,9 @@ void main() {
         ..start()
         ..traceInput = true;
       await tester.pumpWidget(
-        MaterialApp(home: CircusGamePage(model: g, enableAudio: false)),
+        MaterialApp(
+          home: CircusGamePage(model: g, words: ko, enableAudio: false),
+        ),
       );
       final finder = find.byKey(const Key('stage'));
       final origin = tester.getTopLeft(finder);

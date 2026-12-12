@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 import 'package:spingo/sound_manager.dart';
 
 Future<void> main() async {
@@ -16,11 +17,12 @@ Future<void> main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   SoundManager.traceAudio = true;
   SoundManager.traceSink = (row) => debugPrint('AudioTrace ${jsonEncode(row)}');
-  runApp(const ProbeApp());
+  runApp(ProbeApp(words: await CircusStrings.load(AppLang.ko)));
 }
 
 class ProbeApp extends StatefulWidget {
-  const ProbeApp({super.key});
+  const ProbeApp({super.key, required this.words});
+  final CircusStrings words;
   @override
   State<ProbeApp> createState() => _ProbeState();
 }
@@ -159,7 +161,7 @@ class _ProbeState extends State<ProbeApp> {
     theme: ThemeData(fontFamily: 'NotoSansKR'),
     home: Stack(
       children: [
-        CircusGamePage(model: game),
+        CircusGamePage(model: game, words: widget.words),
         Positioned(
           left: 180,
           right: 180,

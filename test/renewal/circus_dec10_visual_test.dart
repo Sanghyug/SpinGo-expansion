@@ -8,10 +8,13 @@ import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
 import 'package:spingo/renewal/circus_monkey.dart';
 import 'package:spingo/renewal/circus_painter.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 
 void main() {
+  late CircusStrings ko;
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    ko = await CircusStrings.load(AppLang.ko);
     for (final item in [
       ('NotoSansKR', 'assets/fonts/NotoSansKR-Regular.ttf'),
       ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
@@ -95,7 +98,11 @@ void main() {
                       fit: BoxFit.cover,
                     ),
                     CustomPaint(
-                      painter: CircusPainter(g, monkeyImage: portrait),
+                      painter: CircusPainter(
+                        g,
+                        words: ko,
+                        monkeyImage: portrait,
+                      ),
                     ),
                   ],
                 ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 import 'package:spingo/sound_manager.dart';
 
 Future<void> main() async {
@@ -15,11 +16,12 @@ Future<void> main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   SoundManager.traceAudio = true;
   SoundManager.traceSink = (e) => debugPrint('PoseAudio ${jsonEncode(e)}');
-  runApp(const PoseApp());
+  runApp(PoseApp(words: await CircusStrings.load(AppLang.ko)));
 }
 
 class PoseApp extends StatefulWidget {
-  const PoseApp({super.key});
+  const PoseApp({super.key, required this.words});
+  final CircusStrings words;
   @override
   State<PoseApp> createState() => _PoseState();
 }
@@ -109,7 +111,11 @@ class _PoseState extends State<PoseApp> {
     theme: ThemeData(fontFamily: 'NotoSansKR'),
     home: Stack(
       children: [
-        CircusGamePage(model: game, allowScoreSubmission: false),
+        CircusGamePage(
+          model: game,
+          words: widget.words,
+          allowScoreSubmission: false,
+        ),
         Positioned(
           left: 140,
           right: 140,

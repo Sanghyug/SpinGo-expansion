@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'circus_model.dart';
 import 'circus_monkey.dart';
+import 'circus_strings.dart';
 
 const circusInk = Color(0xFF774126);
 const circusCream = Color(0xFFFFF0CD);
@@ -107,7 +108,13 @@ class BowlStripe {
 }
 
 class CircusPainter extends CustomPainter {
-  CircusPainter(this.model, {this.monkeyImage, this.monkeyHeads = const {}});
+  CircusPainter(
+    this.model, {
+    required this.words,
+    this.monkeyImage,
+    this.monkeyHeads = const {},
+  });
+  final CircusStrings words;
   final CircusModel model;
   final ui.Image? monkeyImage;
   final Map<String, ui.Image> monkeyHeads;
@@ -343,11 +350,7 @@ class CircusPainter extends CustomPainter {
     );
     _text(
       c,
-      switch (dish.kind) {
-        DishKind.plate => '접시',
-        DishKind.bowl => '사발',
-        DishKind.tray => '쟁반',
-      },
+      words[dish.kind.name],
       Offset(x, by + 30 * s),
       9.5 * s,
       circusInk.withValues(alpha: .8),
@@ -371,7 +374,13 @@ class CircusPainter extends CustomPainter {
           ..strokeWidth = 5 * s
           ..strokeCap = StrokeCap.round,
       );
-      _text(c, model.holdProgress > 0 ? '방어' : '꾹!', center, 13 * s, circusInk);
+      _text(
+        c,
+        words[model.holdProgress > 0 ? 'guard' : 'hold'],
+        center,
+        (words.language == AppLang.en ? 10 : 13) * s,
+        circusInk,
+      );
     } else if (model.state == ShowState.playing &&
         model.elapsed < 5 &&
         dish.id == 2) {

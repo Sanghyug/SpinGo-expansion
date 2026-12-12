@@ -3,8 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
 import 'package:spingo/renewal/circus_painter.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 
 void main() {
+  late CircusStrings ko;
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    ko = await CircusStrings.load(AppLang.ko);
+  });
+
   for (final size in [
     const Size(844, 390),
     const Size(915, 412),
@@ -17,7 +24,9 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final game = CircusModel();
       await tester.pumpWidget(
-        MaterialApp(home: CircusGamePage(model: game, enableAudio: false)),
+        MaterialApp(
+          home: CircusGamePage(model: game, words: ko, enableAudio: false),
+        ),
       );
       expect(find.text('공연 시작'), findsOneWidget);
       await tester.tap(find.byKey(const Key('primary-action')));
@@ -63,7 +72,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final game = CircusModel()..start();
     await tester.pumpWidget(
-      MaterialApp(home: CircusGamePage(model: game, enableAudio: false)),
+      MaterialApp(
+        home: CircusGamePage(model: game, words: ko, enableAudio: false),
+      ),
     );
     await tester.tap(find.byTooltip('공연 나가기'));
     await tester.pump();
@@ -85,7 +96,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final game = CircusModel()..start();
     await tester.pumpWidget(
-      MaterialApp(home: CircusGamePage(model: game, enableAudio: false)),
+      MaterialApp(
+        home: CircusGamePage(model: game, words: ko, enableAudio: false),
+      ),
     );
     await tester.pump();
     expect(game.state, ShowState.paused);
@@ -107,7 +120,9 @@ void main() {
       ..monkey = MonkeyPhase.shaking
       ..target = 2;
     await tester.pumpWidget(
-      MaterialApp(home: CircusGamePage(model: game, enableAudio: false)),
+      MaterialApp(
+        home: CircusGamePage(model: game, words: ko, enableAudio: false),
+      ),
     );
     final g = StageGeometry(size);
     final finger = await tester.startGesture(g.grip(2).center);

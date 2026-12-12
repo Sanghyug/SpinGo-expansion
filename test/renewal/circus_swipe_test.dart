@@ -3,8 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
 import 'package:spingo/renewal/circus_painter.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 
 void main() {
+  late CircusStrings ko;
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    ko = await CircusStrings.load(AppLang.ko);
+  });
+
   test('slow segments, round trips and noise retain intended distance', () {
     final g = CircusModel()
       ..start()
@@ -42,7 +49,9 @@ void main() {
         ..start()
         ..traceInput = true;
       await tester.pumpWidget(
-        MaterialApp(home: CircusGamePage(model: g, enableAudio: false)),
+        MaterialApp(
+          home: CircusGamePage(model: g, words: ko, enableAudio: false),
+        ),
       );
       final geometry = StageGeometry(size);
       final origin = tester.getTopLeft(find.byKey(const Key('stage')));

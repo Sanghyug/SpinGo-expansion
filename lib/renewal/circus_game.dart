@@ -5,30 +5,94 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import '../language_manager.dart' show LanguageManager;
 import '../sound_manager.dart';
 import 'circus_model.dart';
 import 'circus_painter.dart';
 import 'circus_intro.dart';
+import 'circus_strings.dart';
 
-class CircusApp extends StatelessWidget {
+class CircusApp extends StatefulWidget {
   const CircusApp({super.key, this.enableAudio = true});
   final bool enableAudio;
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'SpinGo : 접시를 돌려라!',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      fontFamily: 'NotoSansKR',
-      colorScheme: ColorScheme.fromSeed(seedColor: circusCoral),
-      scaffoldBackgroundColor: const Color(0xFFB85C49),
-      useMaterial3: true,
-    ),
-    home: CircusHome(enableAudio: enableAudio),
+  State<CircusApp> createState() => _CircusAppState();
+}
+
+class _CircusAppState extends State<CircusApp> {
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  final _packs = <AppLang, CircusStrings>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPacks();
+  }
+
+  Future<void> _loadPacks() async {
+    try {
+      await LanguageManager.init();
+    } catch (_) {
+      LanguageManager.current.value = AppLang.ko;
+    }
+    final packs = await Future.wait(AppLang.values.map(CircusStrings.load));
+    if (!mounted) return;
+    setState(() {
+      _packs.addEntries(packs.map((p) => MapEntry(p.language, p)));
+    });
+  }
+
+  Future<void> _selectLanguage(AppLang language) async {
+    if (language == LanguageManager.current.value) return;
+    try {
+      await LanguageManager.set(language);
+    } catch (_) {
+      if (!mounted || LanguageManager.current.value != language) return;
+      _messenger.currentState?.showSnackBar(
+        SnackBar(content: Text(_packs[language]!['language_error'])),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLang>(
+    valueListenable: LanguageManager.current,
+    builder: (context, language, _) {
+      final words = _packs[language];
+      return MaterialApp(
+        scaffoldMessengerKey: _messenger,
+        title: words?['title_full'] ?? 'SpinGo',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          fontFamily: 'NotoSansKR',
+          colorScheme: ColorScheme.fromSeed(seedColor: circusCoral),
+          scaffoldBackgroundColor: const Color(0xFFB85C49),
+          useMaterial3: true,
+        ),
+        home: words == null
+            ? const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              )
+            : CircusHome(
+                enableAudio: widget.enableAudio,
+                words: words,
+                onLanguage: _selectLanguage,
+              ),
+      );
+    },
   );
 }
 
 class CircusHome extends StatefulWidget {
-  const CircusHome({super.key, this.enableAudio = true});
+  const CircusHome({
+    super.key,
+    required this.words,
+    required this.onLanguage,
+    this.enableAudio = true,
+  });
+  final CircusStrings words;
+  final ValueChanged<AppLang> onLanguage;
   final bool enableAudio;
   @override
   State<CircusHome> createState() => _CircusHomeState();
@@ -81,6 +145,7 @@ class _CircusHomeState extends State<CircusHome> {
           ),
           child: CircusGamePage(
             key: ValueKey(session),
+            words: widget.words,
             enableAudio: widget.enableAudio,
             autoStart: true,
             allowScoreSubmission: !const bool.fromEnvironment(
@@ -91,12 +156,18 @@ class _CircusHomeState extends State<CircusHome> {
             },
           ),
         )
-      : CircusIntro(onStart: start, enableAudio: widget.enableAudio);
+      : CircusIntro(
+          words: widget.words,
+          onLanguage: widget.onLanguage,
+          onStart: start,
+          enableAudio: widget.enableAudio,
+        );
 }
 
 class CircusGamePage extends StatefulWidget {
   const CircusGamePage({
     super.key,
+    required this.words,
     this.model,
     this.enableAudio = true,
     this.autoStart = false,
@@ -106,6 +177,7 @@ class CircusGamePage extends StatefulWidget {
   final bool autoStart, allowScoreSubmission;
   final VoidCallback? onExit;
   final CircusModel? model;
+  final CircusStrings words;
   final bool enableAudio;
   @override
   State<CircusGamePage> createState() => _CircusGamePageState();
@@ -113,6 +185,7 @@ class CircusGamePage extends StatefulWidget {
 
 class _CircusGamePageState extends State<CircusGamePage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  CircusStrings get w => widget.words;
   late final CircusModel game = widget.model ?? CircusModel();
   late final Ticker _ticker;
   Duration? _lastTick;
@@ -312,9 +385,7 @@ class _CircusGamePageState extends State<CircusGamePage>
 
   void _leaderboardUnavailable() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('점수판을 열 수 없어요. Play Games 로그인과 인터넷 연결을 확인해 주세요.'),
-      ),
+      SnackBar(content: Text(w['leaderboard_error'])),
     );
   }
 
@@ -381,16 +452,16 @@ class _CircusGamePageState extends State<CircusGamePage>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: circusCream,
-        title: const Text('공연을 처음부터 할까요?'),
-        content: const Text('현재 점수와 진행 시간은 초기화돼요.'),
+        title: Text(w['restart_title']),
+        content: Text(w['restart_detail']),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('계속하기'),
+            child: Text(w['resume']),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('다시 시작'),
+            child: Text(w['restart']),
           ),
         ],
       ),
@@ -416,16 +487,16 @@ class _CircusGamePageState extends State<CircusGamePage>
     final exit = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('공연을 나갈까요?'),
-        content: const Text('공연을 나가면 현재 기록은 저장되지 않아요.'),
+        title: Text(w['exit_title']),
+        content: Text(w['exit_detail']),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('계속하기'),
+            child: Text(w['resume']),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('나가기'),
+            child: Text(w['exit']),
           ),
         ],
       ),
@@ -618,6 +689,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                           child: CustomPaint(
                             painter: CircusPainter(
                               game,
+                              words: w,
                               monkeyImage: _monkeyImage,
                               monkeyHeads: _monkeyHeads,
                             ),
@@ -640,7 +712,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                                     ? Icons.volume_off_rounded
                                     : Icons.volume_up_rounded,
                                 _toggleSound,
-                                _muted ? '소리 켜기' : '소리 끄기',
+                                w[_muted ? 'sound_on' : 'sound_off'],
                                 s,
                               ),
                               Expanded(
@@ -669,7 +741,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                               _roundButton(
                                 Icons.replay_rounded,
                                 _restart,
-                                '다시 시작',
+                                w['restart'],
                                 s,
                               ),
                               if (game.state != ShowState.ready) ...[
@@ -677,7 +749,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                                 _roundButton(
                                   Icons.exit_to_app_rounded,
                                   _confirmExit,
-                                  '공연 나가기',
+                                  w['exit_show'],
                                   s,
                                 ),
                               ],
@@ -701,18 +773,28 @@ class _CircusGamePageState extends State<CircusGamePage>
   );
 
   String _hint() {
-    if (game.state == ShowState.recovering) return game.notice;
-    if (game.attacking) {
-      return game.holdProgress > 0
-          ? '좋아요! 그대로 꾹 눌러요'
-          : '${game.target + 1}번 빛나는 구역을 움직이지 말고 꾹!';
+    if (game.state != ShowState.recovering) {
+      if (game.attacking) {
+        return game.holdProgress > 0
+            ? w['hint_hold']
+            : w.forPole('hint_defend', game.target);
+      }
+      if (game.monkey == MonkeyPhase.warning ||
+          game.monkey == MonkeyPhase.entering) {
+        return w.forPole('hint_warning', game.target);
+      }
     }
-    if (game.monkey == MonkeyPhase.warning ||
-        game.monkey == MonkeyPhase.entering) {
-      return '원숭이가 와요! ${game.target + 1}번 빛나는 구역을 꾹 누를 준비!';
+    if (game.noticeTime <= 0 && game.state != ShowState.recovering) {
+      return w['hint_swipe'];
     }
-    if (game.noticeTime > 0) return game.notice;
-    return '막대를 흔들어 접시를 돌려라!';
+    return switch (game.notice) {
+      ShowNotice.bowl => w.forPole('new_bowl', game.noticeSlot),
+      ShowNotice.tray => w.forPole('new_tray', game.noticeSlot),
+      ShowNotice.defended => w['defended'],
+      ShowNotice.flew => w['flew'],
+      ShowNotice.fell => w['fell'],
+      null => w['hint_swipe'],
+    };
   }
 
   Widget _hud(double s) => Row(
@@ -722,7 +804,7 @@ class _CircusGamePageState extends State<CircusGamePage>
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 15 * s, vertical: 4 * s),
           child: Text(
-            'SpinGo',
+            w['brand'],
             style: TextStyle(
               fontSize: 28 * s,
               fontWeight: FontWeight.w900,
@@ -750,7 +832,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                 ),
               ),
               Text(
-                'ACT ${game.act.toString().padLeft(2, '0')}',
+                w['act'].replaceAll('{act}', game.act.toString().padLeft(2, '0')),
                 style: TextStyle(
                   fontSize: 8 * s,
                   fontWeight: FontWeight.w800,
@@ -801,7 +883,7 @@ class _CircusGamePageState extends State<CircusGamePage>
       _roundButton(
         Icons.pause_rounded,
         _pause,
-        '일시정지',
+        w['pause'],
         s,
         key: const Key('pause'),
       ),
@@ -874,10 +956,10 @@ class _CircusGamePageState extends State<CircusGamePage>
               children: [
                 Text(
                   ready
-                      ? '오늘의 주인공은 나!'
+                      ? w['ready_title']
                       : over
-                      ? '멋진 공연이었어요!'
-                      : '잠깐, 쉬어가요',
+                      ? w['over_title']
+                      : w['pause_title'],
                   style: TextStyle(
                     fontSize: 22 * s,
                     color: circusInk,
@@ -887,17 +969,17 @@ class _CircusGamePageState extends State<CircusGamePage>
                 SizedBox(height: 10 * s),
                 Text(
                   ready
-                      ? '다섯 접시를 끝까지 빙글빙글'
+                      ? w['ready_detail']
                       : over
-                      ? '${game.score}점 · ${game.elapsed.toInt()}초 공연'
-                      : '접시도 원숭이도 기다리고 있어요.',
+                      ? w.result(game.score, game.elapsed.toInt())
+                      : w['pause_detail'],
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12.5 * s, color: circusInk),
                 ),
                 if (ready) ...[
                   SizedBox(height: 11 * s),
                   Text(
-                    '막대의 표시 구역을 잡고 흔들어요!\n너무 빨라도, 너무 느려도 안 돼요.\n원숭이가 난입하면 그 막대를 꾹!',
+                    w['ready_help'],
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11.5 * s,
@@ -933,10 +1015,10 @@ class _CircusGamePageState extends State<CircusGamePage>
                         : _resume,
                     child: Text(
                       ready
-                          ? '공연 시작'
+                          ? w['show_start']
                           : over
-                          ? '다시 도전'
-                          : '계속하기',
+                          ? w['retry']
+                          : w['resume'],
                       style: TextStyle(
                         fontSize: 15 * s,
                         fontWeight: FontWeight.w800,
@@ -951,11 +1033,11 @@ class _CircusGamePageState extends State<CircusGamePage>
                       if (over && _isAndroid)
                         TextButton(
                           onPressed: () => _showLeaderboard(interactive: true),
-                          child: const Text('전체 점수판'),
+                          child: Text(w['leaderboard']),
                         ),
                       TextButton(
                         onPressed: over ? _exitShow : _confirmExit,
-                        child: const Text('공연 나가기'),
+                        child: Text(w['exit_show']),
                       ),
                     ],
                   ),
@@ -981,20 +1063,20 @@ class _CircusGamePageState extends State<CircusGamePage>
               color: circusCoral,
             ),
             const SizedBox(height: 20),
-            const Text(
-              '가로로 돌리면 공연이 시작돼요',
+            Text(
+              w['rotate_title'],
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: circusInk,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              '다섯 접시가 나란히 설 넓은 무대가 필요해요.',
+            Text(
+              w['rotate_detail'],
               textAlign: TextAlign.center,
-              style: TextStyle(color: circusInk, fontSize: 13),
+              style: const TextStyle(color: circusInk, fontSize: 13),
             ),
           ],
         ),

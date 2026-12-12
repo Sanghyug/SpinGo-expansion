@@ -10,10 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
 import 'package:spingo/renewal/circus_painter.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 
 void main() {
+  late CircusStrings ko;
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    ko = await CircusStrings.load(AppLang.ko);
     final font = FontLoader('NotoSansKR')
       ..addFont(rootBundle.load('assets/fonts/NotoSansKR-Regular.ttf'))
       ..addFont(rootBundle.load('assets/fonts/NotoSansKR-Bold.ttf'));
@@ -40,7 +43,7 @@ void main() {
             key: boundary,
             child: MaterialApp(
               theme: ThemeData(fontFamily: 'NotoSansKR'),
-              home: CircusGamePage(model: game, enableAudio: false),
+              home: CircusGamePage(model: game, words: ko, enableAudio: false),
             ),
           ),
         );

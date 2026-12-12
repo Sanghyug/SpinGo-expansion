@@ -3,8 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
 import 'package:spingo/renewal/circus_painter.dart';
+import 'package:spingo/renewal/circus_strings.dart';
 
 void main() {
+  late CircusStrings ko;
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    ko = await CircusStrings.load(AppLang.ko);
+  });
+
   for (final size in [const Size(640, 360), const Size(915, 412)]) {
     testWidgets(
       'outside entry from all edges, reentry and cancellation at $size',
@@ -15,7 +22,9 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final game = CircusModel()..start();
         await tester.pumpWidget(
-          MaterialApp(home: CircusGamePage(model: game, enableAudio: false)),
+          MaterialApp(
+            home: CircusGamePage(model: game, words: ko, enableAudio: false),
+          ),
         );
         final stage = find.byKey(const Key('stage'));
         final origin = tester.getTopLeft(stage),
@@ -89,7 +98,9 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final game = CircusModel()..start();
       await tester.pumpWidget(
-        MaterialApp(home: CircusGamePage(model: game, enableAudio: false)),
+        MaterialApp(
+          home: CircusGamePage(model: game, words: ko, enableAudio: false),
+        ),
       );
       final stage = find.byKey(const Key('stage'));
       final origin = tester.getTopLeft(stage),
