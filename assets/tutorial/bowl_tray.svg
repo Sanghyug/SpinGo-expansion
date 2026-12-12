@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="420" viewBox="0 0 640 420" role="img" aria-label="막대 위에서 돌아가는 세로 줄무늬 사발과 양쪽에 손잡이가 달린 사각 쟁반">
+  <defs>
+    <g id="face" fill="none" stroke="#713b22" stroke-width="4.2" stroke-linecap="round">
+      <path d="M-32-1 Q-25-15-18-1 M18-1 Q25-15 32-1 M-9 5 Q0 18 9 5"/>
+      <g fill="#eb927c" opacity=".75" stroke="none">
+        <ellipse cx="-42" cy="5" rx="9" ry="4.5"/>
+        <ellipse cx="42" cy="5" rx="9" ry="4.5"/>
+      </g>
+    </g>
+    <g id="pole">
+      <ellipse cy="358" rx="32" ry="10" fill="#e9bf81" stroke="#713b22" stroke-width="4"/>
+      <path d="M0 350V133" stroke="#713b22" stroke-width="11" stroke-linecap="round"/>
+      <path d="M0 350V133" stroke="#efc473" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <path id="bowl" d="M-103.2 0 C-80.5 86 80.5 86 103.2 0Z"/>
+    <clipPath id="shell"><use xlink:href="#bowl"/></clipPath>
+    <g id="stripes" stroke="#fff0cd" stroke-opacity=".8" fill="none">
+      <path d="M60.66 19.62 C54.59 43.86 29.12 59.11 9.1 64.5" stroke-width="6.3"/>
+      <path d="M98.15 7.49 C88.33 38.28 47.11 57.66 14.72 64.5" stroke-width="3.89"/>
+    </g>
+  </defs>
+  <g transform="translate(-32 -39) scale(1.1)">
+    <use xlink:href="#pole" x="165"/>
+    <use xlink:href="#pole" x="456"/>
+    <!-- The five front meridians at surfaceAngle = 0 in CircusPainter. -->
+    <g transform="translate(165 127)">
+      <use xlink:href="#bowl" fill="#b5b881"/>
+      <g clip-path="url(#shell)">
+        <path d="M0 24.25V64.5" stroke="#fff0cd" stroke-opacity=".95" stroke-width="8.4"/>
+        <use xlink:href="#stripes"/>
+        <use xlink:href="#stripes" transform="scale(-1 1)"/>
+      </g>
+      <use xlink:href="#bowl" fill="none" stroke="#774126" stroke-width="5"/>
+      <ellipse rx="103.2" ry="24.25" fill="#d9e6b5" stroke="#774126" stroke-width="5"/>
+      <ellipse rx="92" ry="16.5" fill="#c7da92" stroke="#fff0cd" stroke-width="4"/>
+      <g fill="#fff5da">
+        <circle cx="-72" cy="-4" r="4"/>
+        <circle cx="70" cy="6" r="3"/>
+      </g>
+      <use xlink:href="#face"/>
+    </g>
+    <g transform="translate(456 111)" stroke="#774126" stroke-width="5" stroke-linejoin="round">
+      <path d="M-116-13 V1 L-87 44 L116 27 V13 L-87 30 Z" fill="#95b6af"/>
+      <path d="M-116-13 L87-30 L116 13 L-87 30 Z" fill="#bde4e3"/>
+      <path d="M-97-10 L74-23 L97 10 L-74 23 Z" fill="#9ed7d6" stroke="#fff0cd" stroke-width="4"/>
+      <path d="M-110-4 L-136-2 L-121 21 L-95 19 M95-19 L121-21 L136 2 L110 4" fill="none" stroke-width="6" stroke-linecap="round"/>
+      <use xlink:href="#face"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+{
+  "initialMuteLabel": "소리 끄기",
+  "coldIntro": true,
+  "coldRelaunch": "Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.bamnamulab.spingo/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.bamnamulab.spingo/.MainActivity\nTotalTime: 140\nWaitTime: 142\nComplete\n",
+  "mutePersisted": true,
+  "muteRestored": true,
+  "warmRelaunch": "Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.bamnamulab.spingo/.MainActivity }\nWarning: Activity not started, its current task has been brought to the front\nStatus: ok\nLaunchState: HOT\nActivity: com.bamnamulab.spingo/.MainActivity\nTotalTime: 27\nWaitTime: 30\nComplete\n",
+  "backgroundPreservesGame": true,
+  "exitReturnsIntro": true
+}

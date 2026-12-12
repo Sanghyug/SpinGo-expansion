@@ -1,0 +1,20 @@
+{
+  "source": "36cd331",
+  "beforeHold": 0.4285714285714287,
+  "afterHold": 0.4285714285714287,
+  "trace": [
+    {
+      "time": 0.0,
+      "event": "selected",
+      "pointer": 11,
+      "dish": 4
+    },
+    {
+      "time": 0.3000000000000001,
+      "event": "rejected",
+      "pointer": 11,
+      "dish": 4,
+      "reason": "monkey target requires hold"
+    }
+  ]
+}
