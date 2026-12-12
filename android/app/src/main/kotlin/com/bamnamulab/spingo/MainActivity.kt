@@ -11,7 +11,9 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var rewarded: RewardedContinue? = null
     private var leaderboardRequest = 0
-    private val playGamesConfigured get() = getString(R.string.play_games_project_id).isNotBlank()
+    private val leaderboardId get() = getString(R.string.play_games_leaderboard_id)
+    private val playGamesConfigured get() =
+        getString(R.string.play_games_project_id).isNotBlank() && leaderboardId.isNotBlank()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,13 +31,14 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "show" -> {
-                        val id = call.argument<String>("leaderboardId").orEmpty()
                         val score = call.argument<Number>("score")?.toLong()
                         val interactive = call.argument<Boolean>("interactive") == true
-                        if (!playGamesConfigured || id.isBlank() || score == null || score < 0) {
+                        if (!playGamesConfigured) {
+                            result.error("not_configured", "Play Games is not configured", null)
+                        } else if (score == null || score < 0) {
                             result.success(false)
                         } else {
-                            showLeaderboard(id, score, interactive, result)
+                            showLeaderboard(leaderboardId, score, interactive, result)
                         }
                     }
                     else -> result.notImplemented()
@@ -44,6 +47,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        leaderboardRequest++
         rewarded?.dispose()
         rewarded = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -52,8 +56,10 @@ class MainActivity : FlutterActivity() {
     private fun showLeaderboard(
         id: String, score: Long, interactive: Boolean, result: MethodChannel.Result
     ) {
-        val request = ++leaderboardRequest
-        fun active() = request == leaderboardRequest && !isFinishing && !isDestroyed
+        // A silent submission must never supersede an explicit tap or need
+        // an Activity result. Cancel only outstanding interactive requests.
+        val request = if (interactive) ++leaderboardRequest else leaderboardRequest
+        fun active() = (!interactive || request == leaderboardRequest) && !isFinishing && !isDestroyed
         val signIn = PlayGames.getGamesSignInClient(this)
 
         fun open() {
@@ -72,7 +78,7 @@ class MainActivity : FlutterActivity() {
                 submitted.getResult()
                 boards.getLeaderboardIntent(id)
             }.addOnCompleteListener { board ->
-                if (active() && board.isSuccessful) {
+                if (active() && board.isSuccessful && hasWindowFocus()) {
                     try {
                         startActivityForResult(board.result, 701)
                         result.success(true)

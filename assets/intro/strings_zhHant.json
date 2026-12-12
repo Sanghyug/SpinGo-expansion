@@ -16,6 +16,7 @@
   "start_error": "舞台載入失敗，請再試一次。",
   "sound_on": "開啟音效",
   "sound_off": "靜音",
+  "leaderboard_setup": "此版本尚未連接全球排行榜。",
   "leaderboard_error": "無法開啟排行榜。請確認 Play 遊戲的登入狀態和網路連線。",
   "restart_title": "要重新開始表演嗎？",
   "restart_detail": "分數和計時都會歸零。",

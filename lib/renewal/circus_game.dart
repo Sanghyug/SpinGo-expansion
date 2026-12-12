@@ -198,6 +198,8 @@ class _CircusGamePageState extends State<CircusGamePage>
       _exitComplete = false;
   Future<void> _audioQueue = Future.value();
   static const _leaderboard = MethodChannel('spingo/leaderboard');
+  Timer? _boardTimeout;
+  int _boardRequest = 0;
   bool _openingLeaderboard = false;
   int _attempt = 0;
   bool _loadingReward = false, _showingReward = false;
@@ -214,6 +216,7 @@ class _CircusGamePageState extends State<CircusGamePage>
     if (!game.canContinue || _loadingReward || _showingReward || _exiting) {
       return;
     }
+    _cancelLeaderboard();
     final attempt = ++_attempt;
     setState(() {
       _adMessage = null;
@@ -413,51 +416,62 @@ class _CircusGamePageState extends State<CircusGamePage>
 
   Future<void> _showLeaderboard({required bool interactive}) async {
     if (!widget.allowScoreSubmission ||
-        _openingLeaderboard ||
-        game.state != ShowState.gameOver) {
+        _exiting ||
+        game.state != ShowState.gameOver ||
+        (interactive && (_openingLeaderboard || _showingReward))) {
       return;
     }
-    _openingLeaderboard = true;
+    final request = interactive ? ++_boardRequest : _boardRequest;
+    if (interactive) {
+      setState(() {
+        _clearOffer();
+        _openingLeaderboard = true;
+      });
+      _boardTimeout = Timer(const Duration(seconds: 30), () {
+        if (!mounted || request != _boardRequest) return;
+        _cancelLeaderboard();
+        _finishLeaderboard('leaderboard_error');
+      });
+    }
+    var message = 'leaderboard_error';
+    var opened = false;
     try {
-      final opened = await _leaderboard.invokeMethod<bool>('show', {
+      final result = await _leaderboard.invokeMethod<bool>('show', {
         'score': game.score,
         'interactive': interactive,
-        'leaderboardId': const String.fromEnvironment('SPINGO_LEADERBOARD_ID'),
       });
-      if (opened == true ||
-          !interactive ||
-          !mounted ||
-          game.state != ShowState.gameOver) {
-        return;
-      }
-      _leaderboardUnavailable();
-    } on PlatformException {
-      if (interactive && mounted && game.state == ShowState.gameOver) {
-        _leaderboardUnavailable();
-      }
+      opened = result == true;
+    } on PlatformException catch (error) {
+      if (error.code == 'not_configured') message = 'leaderboard_setup';
     } on MissingPluginException {
-      if (interactive && mounted && game.state == ShowState.gameOver) {
-        _leaderboardUnavailable();
-      }
-    } finally {
-      _openingLeaderboard = false;
+      // Keep the result and the free retry available.
     }
+    if (!interactive || !mounted || request != _boardRequest) return;
+    _finishLeaderboard(opened ? null : message);
   }
 
-  void _leaderboardUnavailable() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(w['leaderboard_error'])));
+  void _finishLeaderboard(String? message) {
+    _boardTimeout?.cancel();
+    _boardTimeout = null;
+    setState(() => _openingLeaderboard = false);
+    if (message != null && !_exiting && game.state == ShowState.gameOver) {
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(w[message])));
+    }
   }
 
   void _cancelLeaderboard() {
-    if (_isAndroid && _openingLeaderboard) {
-      unawaited(
-        _leaderboard.invokeMethod<void>('cancel').catchError((Object error) {
-          debugPrint('SpinGo leaderboard: $error');
-        }),
-      );
-    }
+    if (!_openingLeaderboard) return;
+    _boardTimeout?.cancel();
+    _boardTimeout = null;
+    _boardRequest++;
+    _openingLeaderboard = false;
+    unawaited(
+      _leaderboard.invokeMethod<void>('cancel').catchError((Object error) {
+        debugPrint('SpinGo leaderboard: $error');
+      }),
+    );
   }
 
   Future<void> _exitShow() async {
@@ -1116,13 +1130,18 @@ class _CircusGamePageState extends State<CircusGamePage>
                       if (_isAndroid && widget.allowScoreSubmission)
                         Expanded(
                           child: TextButton(
-                            onPressed: _showingReward
+                            key: const Key('global-leaderboard'),
+                            onPressed: _showingReward || _openingLeaderboard
                                 ? null
-                                : () {
-                                    setState(_clearOffer);
-                                    _showLeaderboard(interactive: true);
-                                  },
-                            child: label(w['leaderboard'], 14),
+                                : () => _showLeaderboard(interactive: true),
+                            child: _openingLeaderboard
+                                ? const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : label(w['leaderboard'], 14),
                           ),
                         ),
                       Expanded(

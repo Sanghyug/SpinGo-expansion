@@ -16,6 +16,7 @@
   "start_error": "Não foi possível carregar o palco. Tente de novo.",
   "sound_on": "Ativar som",
   "sound_off": "Silenciar",
+  "leaderboard_setup": "Esta versão ainda não está conectada ao ranking mundial.",
   "leaderboard_error": "Não foi possível abrir o ranking. Confira a conexão e o login no Play Games.",
   "restart_title": "Recomeçar o show?",
   "restart_detail": "A pontuação e o tempo voltarão a zero.",

@@ -16,6 +16,7 @@
   "start_error": "Could not load the stage. Please try again.",
   "sound_on": "Unmute",
   "sound_off": "Mute",
+  "leaderboard_setup": "The global leaderboard is not connected in this build yet.",
   "leaderboard_error": "Can’t open the leaderboard. Check your Play Games sign-in and internet connection.",
   "restart_title": "Restart the show?",
   "restart_detail": "Your score and timer will reset.",

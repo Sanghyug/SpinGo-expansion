@@ -16,6 +16,7 @@
   "start_error": "Panggung gagal dimuat. Silakan coba lagi.",
   "sound_on": "Aktifkan suara",
   "sound_off": "Matikan suara",
+  "leaderboard_setup": "Versi ini belum terhubung ke papan peringkat global.",
   "leaderboard_error": "Papan peringkat tidak bisa dibuka. Periksa koneksi internet dan pastikan kamu sudah masuk ke Play Game.",
   "restart_title": "Mulai lagi dari awal?",
   "restart_detail": "Skor dan waktu akan kembali ke nol.",

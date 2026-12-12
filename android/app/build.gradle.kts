@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.Base64
 import java.io.FileInputStream
 
 plugins {
@@ -20,6 +21,18 @@ val audience = providers.gradleProperty("spingoAdAudience").orNull.orEmpty().tri
 val appPattern = Regex("ca-app-pub-[0-9]{16}~[0-9]{10}")
 val unitPattern = Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")
 val audiences = setOf("child", "teen", "adult")
+// Keep the old Flutter command line usable, but resolve the same ID at
+// validation time and at runtime. Do not put arbitrary input into XML.
+val defines = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(',').mapNotNull { entry ->
+        runCatching { String(Base64.getDecoder().decode(entry), Charsets.UTF_8) }.getOrNull()
+    }
+val projectNumber = providers.gradleProperty("spingoPlayGamesProjectId").orNull.orEmpty().trim()
+val boardId = defines.lastOrNull { it.startsWith("SPINGO_LEADERBOARD_ID=") }
+    ?.substringAfter('=')?.trim()?.ifEmpty { null }
+    ?: providers.gradleProperty("spingoLeaderboardId").orNull.orEmpty().trim()
+val projectPattern = Regex("[1-9][0-9]*")
+val boardPattern = Regex("[a-zA-Z0-9_-]+")
 val verifyPlayConfig = tasks.register("verifyPlayConfig") {
     doLast {
         check(appPattern.matches(liveApp) && unitPattern.matches(liveReward) &&
@@ -28,6 +41,11 @@ val verifyPlayConfig = tasks.register("verifyPlayConfig") {
             "Set production spingoAdMobAppId and spingoRewardedAdUnitId with the same publisher in local Gradle properties."
         }
         check(audience in audiences) { "Review the Play audience and set spingoAdAudience to child, teen or adult." }
+        check(projectPattern.matches(projectNumber) && boardPattern.matches(boardId) &&
+            boardId.any { it.isLetter() }) {
+            "Set the numeric spingoPlayGamesProjectId and the Play Games spingoLeaderboardId."
+        }
+        check("SPINGO_TEST_RUN=true" !in defines) { "Do not disable leaderboards in a Play release." }
         check(keystorePropertiesFile.isFile) { "The existing Play upload key configuration is required for release." }
     }
 }
@@ -53,8 +71,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        resValue("string", "play_games_project_id",
-            providers.gradleProperty("spingoPlayGamesProjectId").orElse("").get())
+        resValue("string", "play_games_project_id", projectNumber.takeIf(projectPattern::matches) ?: "")
+        resValue("string", "play_games_leaderboard_id", boardId.takeIf(boardPattern::matches) ?: "")
     }
 
     signingConfigs {

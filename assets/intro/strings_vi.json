@@ -16,6 +16,7 @@
   "start_error": "Không tải được sân khấu. Vui lòng thử lại.",
   "sound_on": "Bật âm thanh",
   "sound_off": "Tắt âm thanh",
+  "leaderboard_setup": "Phiên bản này chưa kết nối với bảng xếp hạng toàn cầu.",
   "leaderboard_error": "Không mở được bảng xếp hạng. Hãy kiểm tra kết nối mạng và xem bạn đã đăng nhập Play Trò chơi chưa.",
   "restart_title": "Biểu diễn lại từ đầu?",
   "restart_detail": "Điểm và thời gian sẽ trở về 0.",

@@ -93,16 +93,13 @@ flutter run -d chrome -t lib/legacy_main.dart
 
 ## Android 전체 점수판
 
-Play Console에서 기존 Android 패키지와 Play Games Services 프로젝트를 연결하고
-높은 점수가 우선인 순위표를 만든다. 테스트 서명의 SHA-1을 연결하고 사용할
-Google 계정을 Play Games 테스터로 등록한다. 프로젝트 ID는 Gradle 속성
-`spingoPlayGamesProjectId`로 지정하고, 순위표 ID는 Flutter 실행 또는 빌드에
-`--dart-define=SPINGO_LEADERBOARD_ID=...`로 넣는다. 기존 Windows 그래들 사용자
-설정에 프로젝트 ID를 둘 수 있으며 두 ID는 서비스 식별자로 비밀번호가 아니다.
+1. Play Console에서 SpinGo의 Play 게임즈 서비스 설정을 연다. 기존 프로젝트와 순위표가 있으면 재사용한다. 새로 만들 때는 정수 기준으로 점수가 높을수록 순위가 높도록 설정한다.
+2. Google Play 배포본은 패키지 `com.bamnamulab.spingo`와 **Play 앱 서명 인증서 SHA-1**로 Android 사용자 인증 정보를 연결한다. 로컬 APK의 패키지와 서명이 다르면 그 조합에 맞는 별도 Android 인증 정보가 필요하다. 테스트용 프로필 APK는 패키지 끝에 `.adtest`가 붙는다. 비공개 게임 서비스의 테스터도 등록한다.
+3. 사용자 홈의 Gradle 설정 파일에 `spingoPlayGamesProjectId`(숫자로 된 게임즈 서비스 프로젝트 ID)와 `spingoLeaderboardId`(해당 순위표 ID)를 넣는다. 이전 방식인 `--dart-define=SPINGO_LEADERBOARD_ID=...`를 함께 주면 그 값이 우선한다. Android는 사전 검사와 실행에 같은 값을 사용한다. 잘못된 계정이나 다른 게임의 유효한 ID는 형식 검사만으로 감지할 수 없다.
+4. 앱 서명과 연결된 테스터 계정으로 2회 플레이한다. 게임 종료 시에는 로그인된 경우에만 조용히 점수를 보낸다. **전체 점수판**을 누른 경우에만 로그인 시도와 순위표 화면 전환을 허용한다. 자동 제출 중 탭도 동작해야 한다. 점수판을 닫아도 무료 재시작과 광고 선택권은 유지된다. 광고 보상 후 이어 한 판에서 더 높은 점수를 내고 다시 종료했을 때 그 점수가 표시되는지 확인한다.
+5. 로그인 실패, 인터넷 단절, 광고 선택, 재시작, 나가기, 점수판 연속 탭을 점검한다. 무료 재시작 후 뒤늦게 점수판이 열리면 안 된다. 공개 전 게임 서비스의 게시 상태와 실제 앱의 대상 연령, 광고 및 데이터 보안 정보를 별도 확인한다.
 
-마지막 하트가 사라지면 현재 점수를 표시한다. 로그인되어 있고 서비스 연결이
-설정되어 있으면 점수를 제출한 뒤 Google의 순위표를 연다. 결과 화면의
-'전체 점수판' 버튼으로 로그인이나 연결을 다시 시도할 수 있다.
+[게임 서비스 설정](https://developer.android.com/games/pgs/console/setup?hl=ko) · [순위표](https://developer.android.com/games/pgs/android/leaderboards?hl=ko)
 
 ## 파일 구조
 

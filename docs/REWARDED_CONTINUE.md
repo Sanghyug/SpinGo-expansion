@@ -23,7 +23,7 @@ flutter test test/renewal --no-pub --concurrency=1 --dart-define=SPINGO_CAPTURE=
 flutter build apk --profile --target-platform android-arm64 --target lib/main.dart --no-pub
 ```
 
-- 프로필 APK는 `com.bamnamulab.spingo.adtest`, 디버그 APK는 `com.bamnamulab.spingo.debug`로 설치된다. 둘 다 테스트용 서명과 Google 데모 ID를 사용한다. 앱별 Play Games 설정과 순위표는 운영 앱에서 별도 확인한다.
+- 프로필 APK는 `com.bamnamulab.spingo.adtest`, 디버그 APK는 `com.bamnamulab.spingo.debug`로 설치된다. 둘 다 테스트용 서명과 Google 데모 ID를 사용한다. 점수판을 확인하려면 [전체 점수판 설정](CIRCUS_RENEWAL.md#android-전체-점수판)의 패키지와 테스트 서명 안내를 따른다.
 - 보상은 Google이 직접 제공하는 광고의 보상 콜백을 받은 뒤 광고가 닫히면 지급한다. 외부 미디에이션은 설정하지 않았다. 수익, 결제, 영구 아이템이 발생하지 않는다.
 - 광고 요청은 사용자가 선택한 시점에 시작한다. 화면을 떠나거나 무료 재시작을 누르면 진행 중인 요청을 폐기한다. 광고 로딩 실패와 시청 중단에는 보상을 지급하지 않는다. 한 번의 성공만 기회를 소모한다.
 
@@ -33,6 +33,6 @@ flutter build apk --profile --target-platform android-arm64 --target lib/main.da
 - AdMob에 기존 패키지 `com.bamnamulab.spingo`를 연결하고 보상형 광고 단위의 보상을 하트 1개로 맞춘다. 광고 설정, 적용 국가의 동의 메시지, 연령 처리 방침을 확정한다. 테스트 앱은 Google의 샘플 ID를 사용하며 운영 계정의 UMP 동의 절차를 검증하지 않는다.
 - 운영 앱에서 UMP 상태를 갱신하고 필요한 경우 광고 요청 전 동의 양식을 표시한다. 광고 요청이 허용돼야 SDK를 초기화한다. UMP가 요구할 때 인트로에 개인정보 설정을 노출한다. 모든 요청은 광고 콘텐츠 등급 G와 개인 맞춤설정 해제를 적용한다.
 - 운영 ID는 소스에 커밋하지 않는다. 사용자 홈의 Gradle 설정 파일에 `spingoAdMobAppId`(물결표가 있는 앱 ID), `spingoRewardedAdUnitId`(슬래시가 있는 광고 단위 ID), `spingoAdAudience`를 설정한다. 연령 설정은 광고 요청 전체에 적용하며 `child`는 어린이 보호 처리, `teen`은 청소년 보호 처리, `adult`는 연령 처리 미지정을 뜻한다. 연령 분류가 불확실하면 운영 빌드를 진행하지 않는다. 혼합 대상의 연령별 분기는 구현하지 않았다.
-- 기존 업로드 키를 사용한다. 실사용 ID나 연령 설정이 없거나 Google 예제 ID가 남아 있으면 릴리스 사전 검사가 실패해야 한다. 버전 코드 사용 이력, 인증서, 패키지명, 16KB 정렬과 실제 기기 작동은 최종 AAB 기준으로 다시 확인한다.
+- 기존 업로드 키를 사용한다. 실사용 광고 ID, 연령 설정, 게임즈 프로젝트 ID 또는 순위표 ID가 빠지거나 Google 예제 광고 ID, SPINGO_TEST_RUN=true가 남아 있으면 릴리스 사전 검사가 실패해야 한다. 버전 코드 사용 이력, 인증서, 패키지명, 16KB 정렬과 실제 기기 작동은 최종 AAB 기준으로 다시 확인한다.
 
 [Google 보상형 광고](https://developers.google.com/admob/android/rewarded) · [동의 메시지](https://developers.google.com/admob/android/privacy) · [연령별 광고 설정](https://developers.google.com/admob/android/targeting) · [16KB 호환성 확인](https://developer.android.com/guide/practices/page-sizes)

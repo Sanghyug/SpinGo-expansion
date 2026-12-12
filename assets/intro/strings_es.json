@@ -16,6 +16,7 @@
   "start_error": "No se pudo cargar el escenario. Inténtalo de nuevo.",
   "sound_on": "Activar sonido",
   "sound_off": "Silenciar",
+  "leaderboard_setup": "Esta versión aún no está conectada a la clasificación mundial.",
   "leaderboard_error": "No se pudo abrir la clasificación. Comprueba tu conexión y tu sesión de Play Juegos.",
   "restart_title": "¿Reiniciar el show?",
   "restart_detail": "La puntuación y el tiempo volverán a cero.",
