@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_intro.dart';
 import 'package:spingo/renewal/circus_monkey.dart';
@@ -27,6 +28,8 @@ Future<void> ready(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({'app_language': 'ko'}));
+
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await (FontLoader(

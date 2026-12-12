@@ -378,8 +378,9 @@ class CircusPainter extends CustomPainter {
         c,
         words[model.holdProgress > 0 ? 'guard' : 'hold'],
         center,
-        (words.language == AppLang.en ? 10 : 13) * s,
+        13 * s,
         circusInk,
+        maxWidth: 36 * s,
       );
     } else if (model.state == ShowState.playing &&
         model.elapsed < 5 &&
@@ -931,8 +932,9 @@ class CircusPainter extends CustomPainter {
     String text,
     Offset center,
     double fontSize,
-    Color color,
-  ) {
+    Color color, {
+    double? maxWidth,
+  }) {
     final p = TextPainter(
       text: TextSpan(
         text: text,
@@ -945,7 +947,16 @@ class CircusPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    p.paint(c, center - Offset(p.width / 2, p.height / 2));
+    if (maxWidth != null && p.width > maxWidth) {
+      c.save();
+      c.translate(center.dx, center.dy);
+      c.scale(maxWidth / p.width);
+      p.paint(c, Offset(-p.width / 2, -p.height / 2));
+      c.restore();
+    } else {
+      p.paint(c, center - Offset(p.width / 2, p.height / 2));
+    }
+    p.dispose();
   }
 
   @override

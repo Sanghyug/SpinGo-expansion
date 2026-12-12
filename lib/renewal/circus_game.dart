@@ -31,10 +31,11 @@ class _CircusAppState extends State<CircusApp> {
   }
 
   Future<void> _loadPacks() async {
+    final locale = WidgetsBinding.instance.platformDispatcher.locale;
     try {
-      await LanguageManager.init();
+      await LanguageManager.init(deviceLocale: locale);
     } catch (_) {
-      LanguageManager.current.value = AppLang.ko;
+      LanguageManager.current.value = LanguageManager.forLocale(locale);
     }
     final packs = await Future.wait(AppLang.values.map(CircusStrings.load));
     if (!mounted) return;
@@ -44,7 +45,7 @@ class _CircusAppState extends State<CircusApp> {
   }
 
   Future<void> _selectLanguage(AppLang language) async {
-    if (language == LanguageManager.current.value) return;
+    // Selecting the detected language explicitly also pins that choice.
     try {
       await LanguageManager.set(language);
     } catch (_) {
@@ -723,14 +724,16 @@ class _CircusGamePageState extends State<CircusGamePage>
                                         horizontal: 12 * s,
                                         vertical: 4 * s,
                                       ),
-                                      child: Text(
-                                        _hint(),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: circusInk,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 13.5 * s,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          _hint(),
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            color: circusInk,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13.5 * s,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -960,6 +963,7 @@ class _CircusGamePageState extends State<CircusGamePage>
                       : over
                       ? w['over_title']
                       : w['pause_title'],
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 22 * s,
                     color: circusInk,

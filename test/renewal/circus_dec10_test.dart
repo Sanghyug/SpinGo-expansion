@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_intro.dart';
 import 'package:spingo/renewal/circus_model.dart';
@@ -51,6 +52,8 @@ Map<String, Object?> simulate(double scale, {bool input = false}) {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({'app_language': 'ko'}));
+
   late CircusStrings ko;
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();

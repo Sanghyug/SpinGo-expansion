@@ -26,30 +26,102 @@ class _CircusIntroState extends State<CircusIntro> {
   Future<void> _chooseLanguage() async {
     final selected = await showDialog<AppLang>(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (context) => Dialog(
         backgroundColor: circusCream,
-        title: Text(
-          widget.words['language_title'],
-          style: const TextStyle(color: circusInk, fontWeight: FontWeight.bold),
-        ),
-        children: [
-          for (final language in AppLang.values)
-            ListTile(
-              key: Key('language-${language.name}'),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-              selected: widget.words.language == language,
-              selectedColor: circusInk,
-              selectedTileColor: circusCoral.withValues(alpha: .12),
-              title: Text(language.label),
-              trailing: widget.words.language == language
-                  ? const Icon(Icons.check_rounded, color: circusInk)
-                  : null,
-              onTap: () => Navigator.pop(context, language),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 488),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FittedBox(
+                        alignment: Alignment.centerLeft,
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          widget.words['language_title'],
+                          style: const TextStyle(
+                            fontSize: 20,
+                            color: circusInk,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: widget.words['help_close'],
+                      color: circusInk,
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                Flexible(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final columns = box.maxWidth >= 420 ? 2 : 1;
+                      return SingleChildScrollView(
+                        child: Wrap(
+                          children: [
+                            for (final language in AppLang.values)
+                              SizedBox(
+                                width: box.maxWidth / columns,
+                                height: 48,
+                                child: _languageOption(context, language),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
-        ],
+          ),
+        ),
       ),
     );
     if (mounted && selected != null) widget.onLanguage(selected);
+  }
+
+  Widget _languageOption(BuildContext context, AppLang language) {
+    final selected = widget.words.language == language;
+    return Semantics(
+      selected: selected,
+      child: TextButton(
+        key: Key('language-${language.name}'),
+        onPressed: () => Navigator.pop(context, language),
+        style: TextButton.styleFrom(
+          foregroundColor: circusInk,
+          backgroundColor: selected ? circusCoral.withValues(alpha: .16) : null,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  language.label,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+            if (selected) const Icon(Icons.check_rounded, color: circusInk),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> start() async {
@@ -311,6 +383,48 @@ class _CircusTutorialState extends State<CircusTutorial> {
     if (next != page) setState(() => page = next);
   }
 
+  Widget _diagram(Map<String, dynamic> step) {
+    final picture = Image.asset(
+      'assets/tutorial/${step['art'] ?? step['id']}.png',
+      fit: BoxFit.contain,
+      semanticLabel: step['imageLabel'],
+    );
+    final label = step['pressLabel'] as String?;
+    if (label == null) return picture;
+
+    // Keep the cue beside the finger on the original 640 × 420 artboard.
+    return FittedBox(
+      child: SizedBox(
+        width: 640,
+        height: 420,
+        child: Stack(
+          children: [
+            Positioned.fill(child: picture),
+            Positioned(
+              left: 395,
+              top: 210,
+              width: 225,
+              height: 74,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Color(0xFF247967),
+                    fontSize: 48,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = widget.words;
@@ -372,11 +486,7 @@ class _CircusTutorialState extends State<CircusTutorial> {
                           ),
                           SizedBox(
                             height: math.max(85, box.maxHeight * .48),
-                            child: Image.asset(
-                              'assets/tutorial/${step['art'] ?? step['id']}.png',
-                              fit: BoxFit.contain,
-                              semanticLabel: step['imageLabel'],
-                            ),
+                            child: _diagram(step),
                           ),
                           Text(
                             step['body'],

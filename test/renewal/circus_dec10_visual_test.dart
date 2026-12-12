@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spingo/renewal/circus_game.dart';
 import 'package:spingo/renewal/circus_model.dart';
 import 'package:spingo/renewal/circus_monkey.dart';
@@ -11,6 +12,8 @@ import 'package:spingo/renewal/circus_painter.dart';
 import 'package:spingo/renewal/circus_strings.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({'app_language': 'ko'}));
+
   late CircusStrings ko;
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();

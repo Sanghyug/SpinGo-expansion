@@ -9,6 +9,14 @@ extension LanguageName on AppLang {
   String get label => switch (this) {
     AppLang.ko => '한국어',
     AppLang.en => 'English',
+    AppLang.ja => '日本語',
+    AppLang.zhHans => '简体中文',
+    AppLang.zhHant => '繁體中文',
+    AppLang.es => 'Español',
+    AppLang.pt => 'Português',
+    AppLang.id => 'Bahasa Indonesia',
+    AppLang.th => 'ไทย',
+    AppLang.vi => 'Tiếng Việt',
   };
 }
 
