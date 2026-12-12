@@ -95,9 +95,11 @@ class BowlStripe {
   final double x, front;
   final bool accent;
   static Iterable<BowlStripe> project(double angle) sync* {
-    const offsets = [0.0, 1.05, 2.4, 3.7, 5.2];
-    for (var i = 0; i < offsets.length; i++) {
-      final phase = angle + offsets[i];
+    // At 30 fps and normal bowl speeds, travel stays below half a stripe gap.
+    const count = 10;
+    const spacing = 2 * math.pi / count;
+    for (var i = 0; i < count; i++) {
+      final phase = angle + i * spacing;
       final front = math.cos(phase);
       if (front > 0) yield BowlStripe(math.sin(phase), front, i == 0);
     }
@@ -455,7 +457,7 @@ class CircusPainter extends CustomPainter {
       );
       c.drawPath(body, Paint()..color = dark);
       if (dish.kind == DishKind.bowl) {
-        _bowlStripes(c, body, dish.surfaceAngle, rr, depth, s);
+        _bowlStripes(c, body, dish.surfaceAngle, top, underside, s);
       }
       c.drawPath(body, _stroke);
       c.drawOval(top, Paint()..color = light);
@@ -552,28 +554,37 @@ class CircusPainter extends CustomPainter {
     Canvas c,
     Path silhouette,
     double angle,
-    double radius,
-    double depth,
+    Rect rim,
+    double bottom,
     double s,
   ) {
     c.save();
     c.clipPath(silhouette);
-    // Five unequal meridians avoid a strongly repeating wagon-wheel pattern.
-    // Visual phase integrates actual omega at a constant 1/4 rate to reduce aliasing.
+    final paint = Paint()..style = PaintingStyle.stroke;
+    final path = Path();
     for (final stripe in BowlStripe.project(angle)) {
-      final x = radius * stripe.x;
-      final width = (stripe.accent ? 5.0 : 3.0) * s * stripe.front;
-      final path = Path()
-        ..moveTo(x, -depth - 2 * s)
-        ..quadraticBezierTo(x * .94, -depth * .4, x * .74, 6 * s);
-      c.drawPath(
-        path,
-        Paint()
-          ..color = circusCream.withValues(alpha: stripe.accent ? .65 : .38)
-          ..strokeWidth = width
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round,
-      );
+      // Bend from the front rim toward a narrow foot, keeping x = 0 vertical.
+      final x = rim.width * .5 * stripe.x;
+      final y = rim.center.dy + rim.height * .5 * stripe.front;
+      final h = bottom - y;
+      path
+        ..reset()
+        ..moveTo(x, y)
+        ..cubicTo(
+          x * .9,
+          y + h * .54,
+          x * .48,
+          bottom - h * .12,
+          x * .15,
+          bottom,
+        );
+      final fade = math.min(1.0, stripe.front * 4);
+      final alpha = (stripe.accent ? .95 : .8) * fade;
+      final width = (stripe.accent ? 4.2 : 3.5) * s * math.sqrt(stripe.front);
+      paint
+        ..color = circusCream.withValues(alpha: alpha)
+        ..strokeWidth = width;
+      c.drawPath(path, paint);
     }
     c.restore();
   }
