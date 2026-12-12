@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../sound_manager.dart';
 import 'circus_painter.dart';
-import 'circus_intro_art.dart';
 
 class CircusIntro extends StatefulWidget {
   const CircusIntro({
@@ -275,27 +274,11 @@ class _CircusTutorialState extends State<CircusTutorial> {
                           ),
                           SizedBox(
                             height: math.max(85, box.maxHeight * .48),
-                            child: switch (step['id']) {
-                              'broken_plate' => Semantics(
-                                label: '경고 후 떨어져 깨진 접시',
-                                child: const CustomPaint(
-                                  painter: TutorialDishArt(broken: true),
-                                  child: SizedBox.expand(),
-                                ),
-                              ),
-                              'bowl_tray' => Semantics(
-                                label: '막대 위의 둥근 사발과 네모난 쟁반',
-                                child: const CustomPaint(
-                                  painter: TutorialDishArt(broken: false),
-                                  child: SizedBox.expand(),
-                                ),
-                              ),
-                              _ => Image.asset(
-                                'assets/tutorial/${step['id']}.png',
-                                fit: BoxFit.contain,
-                                semanticLabel: step['title'],
-                              ),
-                            },
+                            child: Image.asset(
+                              'assets/tutorial/${step['id']}.png',
+                              fit: BoxFit.contain,
+                              semanticLabel: step['imageLabel'],
+                            ),
                           ),
                           Text(
                             step['body'],

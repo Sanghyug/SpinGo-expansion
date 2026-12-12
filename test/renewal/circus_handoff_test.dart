@@ -122,24 +122,47 @@ void main() {
       '느려지면 떨어져요',
       '너무 돌리면 날아가요',
       '사발과 쟁반도 돌려요',
-      '원숭이가 오면 꾹 눌러요',
+      '원숭이가 흔들면 꾹 눌러요',
     ];
+    const illustrations = [
+      '01_swipe',
+      'broken_plate',
+      '04_too_fast',
+      'bowl_tray',
+      '05_monkey',
+    ];
+    void expectPage(int index) {
+      expect(find.text(titles[index]), findsOneWidget);
+      final asset = AssetImage('assets/tutorial/${illustrations[index]}.png');
+      expect(find.image(asset), findsOneWidget);
+    }
+
     Future<void> drag(double dx) async {
       await tester.drag(find.byKey(const Key('help-content')), Offset(dx, 0));
       await tester.pumpAndSettle();
     }
 
     await drag(180);
-    expect(find.text(titles.first), findsOneWidget);
+    expectPage(0);
+    expect(
+      find.text('손가락으로 가이드 부분을 좌우로 비비면 막대가 흔들리면서 접시가 돌아요.'),
+      findsOneWidget,
+    );
     for (var i = 1; i < titles.length; i++) {
       await drag(-180);
-      expect(find.text(titles[i]), findsOneWidget);
+      expectPage(i);
       expect(find.byType(CircusGamePage), findsNothing);
     }
     await drag(-180);
-    expect(find.text(titles.last), findsOneWidget);
+    expectPage(4);
+    expect(
+      find.text('원숭이가 막대를 흔들면 접시가 날아가요. 막대를 손가락으로 눌러 흔들리지 않게 하세요.'),
+      findsOneWidget,
+    );
+    expect(find.text('원숭이가 떠날 때까지 움직이지 말고 유지해요.'), findsOneWidget);
     await drag(180);
-    expect(find.text(titles[3]), findsOneWidget);
+    expectPage(3);
+    expect(find.text('실력이 늘어나면 모양이 다른 사발과 쟁반이 추가돼요.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('help-prev')));
     await tester.pumpAndSettle();
     expect(find.text(titles[2]), findsOneWidget);
